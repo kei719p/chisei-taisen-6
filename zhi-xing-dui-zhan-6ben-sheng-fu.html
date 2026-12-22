@@ -1,0 +1,2205 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<meta name="description" content="ウソを見抜け、番長になれ。3桁の秘密数字を当て合う読み合い「数字ブラフ」。ヒットとブローで推理して、回答は1回だけ嘘をつける。ランクマッチ・オンライン対戦・1台2人対戦・CPU対戦対応。">
+<meta name="theme-color" content="#171b24">
+<meta property="og:type" content="website">
+<meta property="og:title" content="ブラフ番長｜数字ブラフ">
+<meta property="og:url" content="https://kei719p.github.io/chisei-taisen-6/">
+<meta property="og:image" content="https://kei719p.github.io/chisei-taisen-6/og.png">
+<meta property="og:description" content="3桁の秘密数字を当て合う。ヒットとブローで推理して、回答は1回だけ嘘をつける。その嘘、見抜けるか。ランクマッチで番長を目指せ。">
+<meta property="og:locale" content="ja_JP">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://kei719p.github.io/chisei-taisen-6/og.png">
+<meta name="twitter:title" content="ブラフ番長｜数字ブラフ">
+<meta name="twitter:description" content="ウソを見抜け、番長になれ。3桁の秘密数字＋1回だけの嘘。ランクマッチ対応、ブラウザでそのまま対戦。">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='20' fill='%23171b24'/%3E%3Ctext x='50' y='70' font-size='58' font-weight='800' fill='%23e0aa4e' text-anchor='middle' font-family='serif'%3E%E7%95%AA%3C/text%3E%3C/svg%3E">
+<title>ブラフ番長｜数字ブラフ＋ランクマッチ</title>
+<script id="hatch-space-target">
+  (() => {
+    const params = new URLSearchParams(location.hash.slice(1));
+    const root = document.documentElement;
+    const target = params.get("hatch_target");
+    if (target === "tv" || target === "charm") root.dataset.hatchTarget = target;
+    const widget = params.get("hatch_view") === "widget";
+    root.dataset.hatchView = widget ? "widget" : "app";
+    if (widget) {
+      root.dataset.hatchWidget = params.get("hatch_widget") || "default";
+      root.dataset.hatchInstance = params.get("hatch_instance") || "";
+      const sizes = ["small", "medium", "large", "watch", "watch_round"];
+      root.dataset.hatchSize = sizes.includes(params.get("hatch_size")) ? params.get("hatch_size") : "small";
+      const style = document.createElement("style");
+      style.textContent = 'html[data-hatch-view="widget"], html[data-hatch-view="widget"] body { background: transparent; }';
+      document.head.prepend(style);
+    }
+  })();
+</script>
+
+
+<!-- 外部接続はオンライン対戦のSupabaseのみ。フォントは端末標準を使う -->
+<!-- og:image は assets/og.png と同じ画像を公開先ルートに og.png として置く -->
+<style>
+:root{
+  --bg:#e8ebf0; --panel:#ffffff; --panel2:#f2f4f8; --ink:#171b24; --sub:#5d6575;
+  --line:#d3d9e2; --p1:#d6452c; --p1soft:#fbe9e4; --p2:#3157c9; --p2soft:#e5ebfb;
+  --gold:#a87a1c; --good:#177a4c; --bad:#c22f2f;
+  --shadow:0 14px 36px rgba(23,27,36,.13),0 2px 8px rgba(23,27,36,.07); --radius:20px;
+  --acc:#a87a1c;
+}
+@media (prefers-color-scheme:dark){
+  :root{
+    --bg:#0e1118; --panel:#1a1f2a; --panel2:#222836; --ink:#eef1f7; --sub:#a3abbd;
+    --line:#313949; --p1:#ff7a5c; --p1soft:#3a241f; --p2:#7ea0ff; --p2soft:#232f4d;
+    --gold:#e0aa4e; --good:#4cc38a; --bad:#ff7b7b;
+    --shadow:0 16px 40px rgba(0,0,0,.5),0 2px 8px rgba(0,0,0,.4);
+  }
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{
+  margin:0;background:
+    radial-gradient(1100px 500px at 85% -10%,rgba(168,122,28,.10),transparent 60%),
+    radial-gradient(900px 480px at -10% 30%,rgba(49,87,201,.08),transparent 60%),
+    var(--bg);
+  color:var(--ink);
+  font-family:system-ui,-apple-system,"Hiragino Kaku Gothic ProN","Yu Gothic UI","Noto Sans JP",sans-serif;
+  padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px));
+  min-height:100dvh;
+}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer}
+button:disabled{cursor:not-allowed;opacity:.4}
+.wrap{max-width:1040px;margin:0 auto;padding:18px 16px 60px}
+.serif{font-family:"Hiragino Mincho ProN","Yu Mincho","Noto Serif JP",serif}
+.mono{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+.hidden{display:none!important}
+.center{text-align:center}.muted{color:var(--sub)}.small{font-size:13px;line-height:1.7}
+@keyframes popIn{from{opacity:0;transform:translateY(14px) scale(.985)}to{opacity:1;transform:none}}
+@keyframes fadeIn{from{opacity:0}to{opacity:1}}
+@keyframes glowPulse{0%,100%{box-shadow:0 0 0 0 rgba(255,90,60,.0),inset 0 0 18px rgba(255,60,40,.35)}50%{box-shadow:0 0 22px 4px rgba(255,70,45,.45),inset 0 0 26px rgba(255,60,40,.6)}}
+@keyframes shakeX{0%,100%{transform:none}20%{transform:translateX(-7px)}40%{transform:translateX(6px)}60%{transform:translateX(-4px)}80%{transform:translateX(3px)}}
+@keyframes stampIn{0%{transform:scale(2.6) rotate(-14deg);opacity:0}55%{transform:scale(.92) rotate(-6deg);opacity:1}100%{transform:scale(1) rotate(-6deg);opacity:1}}
+@keyframes cutin{0%{transform:translateX(-110%) skewX(-8deg)}55%{transform:translateX(0) skewX(-8deg)}100%{transform:translateX(0) skewX(-8deg)}}
+@keyframes flipin{from{transform:rotateY(92deg) scale(.72);opacity:0}to{transform:rotateY(0) scale(1);opacity:1}}
+@keyframes dropIn{0%{transform:translateY(-26px);opacity:0}60%{transform:translateY(3px);opacity:1}100%{transform:none;opacity:1}}
+@keyframes splashRing{from{box-shadow:0 0 0 0 currentColor}to{box-shadow:0 0 0 16px transparent}}
+@keyframes heartbeat{0%,100%{transform:scale(1)}18%{transform:scale(1.05)}36%{transform:scale(1)}54%{transform:scale(1.04)}}
+.pop{animation:popIn .38s cubic-bezier(.2,.9,.25,1.2) both}
+.shake{animation:shakeX .45s ease}
+
+/* ---------- home ---------- */
+.hero{padding:12px 2px 2px}
+.hero .kicker{font-size:12px;font-weight:900;letter-spacing:.34em;color:var(--gold)}
+.hero h1{font-family:"Hiragino Mincho ProN","Yu Mincho","Noto Serif JP",serif;font-size:clamp(26px,6vw,47px);line-height:1.3;margin:8px 0 8px;font-weight:800;letter-spacing:.01em;text-wrap:balance}
+.hero p{margin:0;color:var(--sub);font-size:15px;line-height:1.75;max-width:640px}
+.scorebar{
+  margin-top:18px;background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);
+  box-shadow:var(--shadow);padding:16px;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:10px;
+  position:relative;overflow:hidden;
+}
+.scorebar::before{content:"";position:absolute;inset:0 0 auto;height:3px;
+  background:linear-gradient(90deg,var(--p1) 0 50%,var(--p2) 50% 100%)}
+.score-side{text-align:center;min-width:0}
+.score-side .nm{font-weight:900;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.score-side .wins{font-family:"Hiragino Mincho ProN","Yu Mincho","Noto Serif JP",serif;font-size:46px;line-height:1.05;font-weight:800}
+.score-side.s1 .wins{color:var(--p1)} .score-side.s2 .wins{color:var(--p2)}
+.score-mid{text-align:center;color:var(--sub);font-size:12px;font-weight:700;line-height:1.6}
+.score-mid .vs{font-family:"Hiragino Mincho ProN","Yu Mincho","Noto Serif JP",serif;font-size:19px;color:var(--ink)}
+.controls{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:16px 0 4px}
+.seg{display:flex;background:var(--panel2);border:1px solid var(--line);border-radius:999px;padding:4px}
+.seg button{border:0;background:transparent;padding:9px 16px;border-radius:999px;font-weight:900;font-size:14px;min-height:42px;color:var(--sub);transition:.18s}
+.seg button.on{background:var(--ink);color:var(--bg);box-shadow:0 3px 10px rgba(0,0,0,.22)}
+.seg.diff button.on{background:var(--gold);color:#1c1405}
+.ctl-label{font-size:11px;font-weight:900;letter-spacing:.14em;color:var(--sub);width:100%;margin-bottom:-4px}
+.namebox{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.namebox label{font-size:12px;font-weight:900;color:var(--sub);display:flex;align-items:center;gap:6px}
+.namebox input{width:106px;min-height:42px;border:1px solid var(--line);border-radius:11px;background:var(--panel);padding:6px 10px;font-weight:700}
+.dot{width:11px;height:11px;border-radius:50%;display:inline-block;flex:none;box-shadow:inset 0 -2px 3px rgba(0,0,0,.3)}
+.dot.d1{background:var(--p1)} .dot.d2{background:var(--p2)}
+.ghostbtn{border:1px solid var(--line);background:var(--panel);border-radius:999px;padding:9px 16px;font-weight:800;font-size:13px;min-height:42px;transition:.15s}
+.ghostbtn:active{transform:scale(.96)}
+.quick{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:16px}
+.quick .qbtn{border:0;border-radius:16px;min-height:62px;padding:12px 14px;font-weight:900;font-size:16px;
+  display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:2px;text-align:left;
+  transition:transform .15s ease,filter .15s ease}
+.quick .qbtn small{font-size:12px;font-weight:800;opacity:.78}
+.quick .qbtn:active{transform:scale(.97)}
+.quick .qbtn:hover{filter:brightness(1.05)}
+.q-cpu{background:linear-gradient(180deg,#f0cd7e,#c79a35);color:#2a1d04;box-shadow:0 10px 24px rgba(199,154,53,.35)}
+.q-rank{background:linear-gradient(180deg,#ff8a66,#d6452c);color:#fff;box-shadow:0 10px 24px rgba(214,69,44,.32)}
+.q-online{background:linear-gradient(180deg,#6d8ef0,#3157c9);color:#fff}
+.q-2p{background:var(--panel);color:var(--ink);border:1px solid var(--line)!important}
+.hero-panel{margin-top:6px;border-radius:24px;color:#f5efe3;padding:26px 22px 22px;position:relative;overflow:hidden;
+  border:1px solid rgba(87,217,197,.35);box-shadow:var(--shadow);
+  background:repeating-linear-gradient(90deg,rgba(87,217,197,.06) 0 1px,transparent 1px 26px),
+  repeating-linear-gradient(0deg,rgba(87,217,197,.06) 0 1px,transparent 1px 26px),
+  radial-gradient(520px 260px at 88% -20%,rgba(87,217,197,.28),transparent 62%),
+  linear-gradient(150deg,#0e2c30,#07181c 74%)}
+.hero-panel .kicker{font-size:12px;font-weight:900;letter-spacing:.34em;color:#57d9c5}
+.hero-panel h1{font-family:"Hiragino Mincho ProN","Yu Mincho","Noto Serif JP",serif;
+  font-size:clamp(28px,6.4vw,48px);line-height:1.3;margin:8px 0;font-weight:800;text-wrap:balance}
+.hero-panel p{margin:0;color:rgba(245,239,227,.85);font-size:15px;line-height:1.8;max-width:640px}
+.hero-panel p b{color:#a9f2e4}
+.hero-demo{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px;margin-top:18px}
+.hero-slots{display:flex;gap:8px}
+.hero-slots span{width:52px;height:64px;border:2px solid rgba(87,217,197,.55);border-radius:12px;
+  display:flex;align-items:center;justify-content:center;font-family:ui-monospace,Menlo,Consolas,monospace;
+  font-size:30px;font-weight:800;color:#a9f2e4;background:rgba(0,0,0,.32);text-shadow:0 0 14px rgba(87,217,197,.8)}
+.hero-vs{font-family:"Hiragino Mincho ProN","Yu Mincho",serif;font-weight:800;color:rgba(245,239,227,.7)}
+.hero-ex{font-size:13.5px;line-height:1.7;color:rgba(245,239,227,.85)}
+.hero-ex .mono{font-size:17px;letter-spacing:.2em;color:#fff}
+.hero-steps{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
+.hero-steps span{font-size:12.5px;font-weight:900;padding:7px 12px;border-radius:999px;
+  background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.18)}
+.hero-steps b{color:#57d9c5;margin-right:5px}
+.tut-link{margin-top:12px;background:none;border:0;padding:8px 2px;font-weight:900;font-size:14px;
+  color:var(--gold);text-decoration:underline;text-underline-offset:4px;min-height:44px}
+.startbar{margin-top:18px}
+.startbar .btn{width:100%;min-height:64px;font-size:18px;border-radius:18px}
+.foot-note{color:var(--sub);font-size:12.5px;line-height:1.8;margin:22px 4px 0}
+
+/* ---------- game shell & themes ---------- */
+.gamehead{display:flex;align-items:center;gap:12px;margin-bottom:12px;flex-wrap:wrap}
+.gamehead>div{min-width:0}
+@media(max-width:520px){
+  .gamehead{gap:8px}
+  .gamehead .backbtn{padding:8px 12px;font-size:13px}
+  .gamehead .ghostbtn{padding:8px 12px;font-size:13px}
+  .gamehead h2{font-size:21px}
+}
+.backbtn{border:1px solid var(--line);background:var(--panel);border-radius:999px;min-height:44px;padding:8px 16px;font-weight:900;font-size:14px;flex:none}
+.gamehead h2{margin:0;font-size:clamp(22px,5vw,32px);font-weight:900;line-height:1.25}
+.gamehead .no{color:var(--gold);font-family:"Hiragino Mincho ProN","Yu Mincho","Noto Serif JP",serif;font-weight:800;letter-spacing:.08em;font-size:12px;line-height:1.5}
+.gamehead h2{white-space:nowrap}
+.gamehead .ghostbtn{white-space:nowrap;flex:none}
+.gamehead .spacer{flex:1}
+.rule{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:12px 16px;font-size:14px;line-height:1.75;color:var(--sub);margin-bottom:14px}
+.rule b{color:var(--ink)}
+#gameView{
+  --ink:#f3ecdd; --sub:#c9bda6; --line:rgba(255,240,214,.20);
+  --panel:#241a12; --panel2:rgba(255,240,214,.08);
+  --p1:#ff8a66; --p1soft:rgba(214,69,44,.30); --p2:#8fb0ff; --p2soft:rgba(49,87,201,.34);
+  --gold:#e0aa4e; --good:#5fd598; --bad:#ff8a7a; --acc:#e0aa4e; --outer:#171008;
+  color:var(--ink);
+  background:
+    radial-gradient(700px 320px at 50% -80px,rgba(255,220,170,.14),transparent 65%),
+    linear-gradient(175deg,var(--outer),#0d0b09 80%);
+  border:1px solid rgba(255,240,214,.16);border-radius:26px;
+  padding:18px 14px 20px;box-shadow:var(--shadow);
+}
+#gameView[data-theme="number"]{--outer:#062026}
+#gameView .gamehead h2{color:var(--ink)}
+#gameView .backbtn,#gameView .ghostbtn{background:rgba(255,255,255,.06);border-color:var(--line);color:var(--ink)}
+#gameView .rule{background:rgba(0,0,0,.28);border-color:var(--line);color:var(--sub)}
+#gameView .rule b{color:var(--ink)}
+#gameView[data-theme="number"]{--acc:#57d9c5;--gold:#57d9c5;--panel:#0a2025;--sub:#a8c8c4;--line:rgba(120,230,214,.22)}
+.panel{
+  border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);padding:18px 16px;
+  background:
+    linear-gradient(180deg,rgba(255,255,255,.07),transparent 30%,rgba(0,0,0,.22)),
+    var(--panel);
+  position:relative;overflow:hidden;
+}
+#gameView[data-theme="number"] .panel{background:
+  repeating-linear-gradient(90deg,rgba(87,217,197,.05) 0 1px,transparent 1px 28px),
+  repeating-linear-gradient(0deg,rgba(87,217,197,.05) 0 1px,transparent 1px 28px),
+  linear-gradient(180deg,rgba(255,255,255,.05),transparent 30%,rgba(0,0,0,.3)),var(--panel)}
+.turnbanner{
+  display:flex;align-items:center;justify-content:center;gap:10px;text-align:center;
+  font-weight:900;font-size:17px;padding:12px;border-radius:14px;margin-bottom:14px;line-height:1.5;
+  border:1px solid var(--line);animation:popIn .3s ease both;
+}
+.turnbanner.t0{background:var(--p1soft);color:#ffb59d}
+.turnbanner.t1{background:var(--p2soft);color:#bcd0ff}
+.turnbanner.tn{background:var(--panel2);color:var(--ink)}
+.btn{
+  border:0;border-radius:14px;min-height:54px;padding:12px 22px;font-weight:900;font-size:16px;
+  background:linear-gradient(180deg,#fff8ea,#e8dcc0);color:#241a0c;
+  box-shadow:0 6px 18px rgba(0,0,0,.35),inset 0 1px 0 #fff;transition:transform .12s ease,filter .12s;
+}
+.btn:hover{filter:brightness(1.04)}
+.btn:active{transform:scale(.965)}
+.btn.primary1{background:linear-gradient(180deg,#ff8a66,#d6452c);color:#fff}
+.btn.primary2{background:linear-gradient(180deg,#6d8ef0,#3157c9);color:#fff}
+.btn.sub{background:rgba(255,255,255,.07);color:var(--ink);border:1px solid var(--line);box-shadow:none}
+.btn.danger{background:linear-gradient(180deg,#e05545,#a8231a);color:#fff}
+.btn.gold{background:linear-gradient(180deg,#f0cd7e,#c79a35);color:#2a1d04}
+.btnrow{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;margin-top:16px}
+.btnrow .btn{flex:1;min-width:140px;max-width:330px}
+.chiprow{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
+.chip{border:1px solid var(--line);background:var(--panel2);color:var(--ink);border-radius:999px;padding:9px 16px;font-weight:900;font-size:14px;min-height:44px;transition:.15s}
+.chip:active{transform:scale(.95)}
+.chip.on{background:var(--acc);color:#1c1405;border-color:transparent}
+.statgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px}
+.statbox{border:1px solid var(--line);border-radius:14px;padding:12px;text-align:center;background:rgba(0,0,0,.24)}
+.statbox .who{font-size:12px;font-weight:900;color:var(--sub);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.statbox .big{font-family:"Hiragino Mincho ProN","Yu Mincho","Noto Serif JP",serif;font-size:33px;font-weight:800;line-height:1.2}
+.statbox.b0 .big{color:var(--p1)} .statbox.b1 .big{color:var(--p2)}
+.statbox.active{outline:2px solid currentColor;outline-offset:-2px}
+.statbox.b0.active{color:var(--p1)} .statbox.b1.active{color:var(--p2)}
+.statbox .sub2{font-size:11.5px;color:var(--sub);font-weight:800}
+
+/* tutorial */
+.tut-steps{display:grid;gap:10px;margin:14px 0;text-align:left}
+.tut-step{display:flex;gap:12px;align-items:flex-start;background:rgba(0,0,0,.24);border:1px solid var(--line);border-radius:14px;padding:12px 14px;line-height:1.7;font-size:14.5px}
+.tut-step .n{flex:none;width:28px;height:28px;border-radius:50%;background:var(--acc);color:#1c1405;font-weight:900;display:flex;align-items:center;justify-content:center;font-family:"Hiragino Mincho ProN","Yu Mincho","Noto Serif JP",serif}
+.demo-box{border:1px dashed var(--line);border-radius:14px;padding:14px;margin:12px 0;background:rgba(0,0,0,.18)}
+.qcat{display:inline-block;font-size:11.5px;font-weight:900;letter-spacing:.2em;color:#1c1405;background:var(--acc);padding:4px 13px;border-radius:999px;margin-bottom:10px}
+.demo-box .cap{font-size:12px;font-weight:900;letter-spacing:.14em;color:var(--acc);margin-bottom:10px}
+
+/* number */
+.slots{display:flex;gap:10px;justify-content:center;margin:14px 0}
+.slot{width:64px;height:78px;border:2px solid var(--line);border-radius:14px;display:flex;align-items:center;justify-content:center;
+  font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:38px;font-weight:700;background:rgba(0,0,0,.34);
+  box-shadow:inset 0 0 18px rgba(87,217,197,.10)}
+.slot.filled{border-color:var(--acc);color:#a9f2e4;text-shadow:0 0 12px rgba(87,217,197,.7);animation:dropIn .25s ease}
+.pad{display:grid;grid-template-columns:repeat(5,1fr);gap:9px;max-width:430px;margin:0 auto}
+.pad button{min-height:58px;border:1px solid var(--line);background:rgba(0,0,0,.3);color:var(--ink);border-radius:13px;
+  font-size:21px;font-weight:700;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;transition:.12s;box-shadow:0 4px 0 rgba(0,0,0,.4)}
+.pad button:active{transform:translateY(3px);box-shadow:0 1px 0 rgba(0,0,0,.4)}
+.hist{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:16px}
+@media(max-width:560px){.hist{grid-template-columns:1fr}}
+.hist h3{margin:0 0 8px;font-size:14px}
+.hist ul{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
+.hist li{display:flex;justify-content:space-between;align-items:center;gap:8px;background:rgba(0,0,0,.28);
+  border:1px solid var(--line);border-radius:10px;padding:8px 12px;font-size:15px;font-weight:700}
+.hist .g{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:18px;letter-spacing:.22em}
+.hb{display:flex;gap:6px;white-space:nowrap}
+.pill{font-size:12px;font-weight:900;padding:3px 9px;border-radius:999px}
+.pill.hit{background:rgba(95,213,152,.2);color:#8fe8bb;border:1px solid rgba(95,213,152,.5)}
+.pill.blow{background:rgba(224,170,78,.18);color:#f2cd8a;border:1px solid rgba(224,170,78,.5)}
+.pill.zero{background:rgba(255,255,255,.06);color:var(--sub);border:1px solid var(--line)}
+.thinklog{margin-top:14px;border:1px solid var(--line);border-radius:12px;padding:10px 14px;background:rgba(0,0,0,.3);
+  font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:12.5px;line-height:1.9;color:#9fe8d8;text-align:left;min-height:44px}
+.thinklog .dim{color:var(--sub)}
+.candbar{height:8px;border-radius:99px;background:rgba(255,255,255,.1);overflow:hidden;margin:6px 0 2px}
+.candbar i{display:block;height:100%;background:linear-gradient(90deg,#2a9d8f,#57d9c5);border-radius:99px;transition:width .6s ease}
+select.lie{ min-height:48px;border-radius:11px;padding:6px 10px;margin:6px 4px;background:rgba(0,0,0,.4);color:var(--ink);border:1px solid var(--line);font-weight:800}
+
+/* overlays */
+.overlay{
+  position:fixed;inset:0;background:rgba(8,9,13,.78);z-index:50;display:none;
+  align-items:center;justify-content:center;padding:20px;backdrop-filter:blur(4px);
+  padding-bottom:max(20px,env(safe-area-inset-bottom,0px),var(--bottom-padding,0px));
+}
+.overlay.show{display:flex}
+.sheet{background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:24px;max-width:500px;width:100%;
+  padding:28px 24px;text-align:center;box-shadow:var(--shadow);max-height:90dvh;overflow:auto;animation:popIn .34s cubic-bezier(.2,.9,.25,1.15) both}
+.sheet .kicker{font-size:12px;font-weight:900;letter-spacing:.24em;color:var(--gold)}
+.sheet h2{font-family:"Hiragino Mincho ProN","Yu Mincho","Noto Serif JP",serif;font-size:clamp(26px,6.5vw,37px);margin:10px 0 8px;line-height:1.4;font-weight:800}
+.sheet p{color:var(--sub);line-height:1.8;font-size:15px;margin:6px 0}
+#passOverlay .sheet,#resultOverlay .sheet{background:linear-gradient(170deg,#22262f,#14161d);color:#f3ecdd;border-color:rgba(255,240,214,.18)}
+#passOverlay .sheet p,#resultOverlay .sheet p{color:#b9b2a2}
+#resultOverlay .btn.sub,#tutOverlay .btn.sub{color:#f3ecdd;border-color:rgba(255,240,214,.3)}
+.passface{width:88px;height:88px;border-radius:50%;margin:2px auto 8px;display:flex;align-items:center;justify-content:center;
+  font-family:"Hiragino Mincho ProN","Yu Mincho","Noto Serif JP",serif;font-size:36px;font-weight:800;color:#fff;
+  box-shadow:0 14px 30px rgba(0,0,0,.5),inset 0 -6px 0 rgba(0,0,0,.25)}
+.curtain{height:10px;border-radius:99px;margin:16px 0 4px;
+  background:repeating-linear-gradient(90deg,#8a2c1c 0 16px,#6d2013 16px 32px)}
+.holdbtn{position:relative;overflow:hidden;width:100%}
+.holdbtn .fill{position:absolute;inset:0;width:0;background:rgba(168,122,28,.4);pointer-events:none}
+.holdbtn span{position:relative;z-index:1}
+.titlebadge{display:inline-block;font-family:"Hiragino Mincho ProN","Yu Mincho","Noto Serif JP",serif;font-weight:800;font-size:17px;color:#2a1d04;
+  background:linear-gradient(180deg,#f4d98c,#c79a35);padding:7px 22px;border-radius:999px;margin:8px 0 2px;
+  box-shadow:0 8px 20px rgba(0,0,0,.4);animation:stampIn .5s .15s ease both}
+.resultscore{font-family:"Hiragino Mincho ProN","Yu Mincho","Noto Serif JP",serif;font-size:44px;font-weight:800;margin:10px 0 2px}
+.resultscore .a{color:#ff8a66}.resultscore .b{color:#8fb0ff}
+.cutin{position:fixed;inset:0;z-index:70;display:none;align-items:center;justify-content:center;pointer-events:none}
+.cutin.show{display:flex}
+.cutin .band{background:linear-gradient(90deg,transparent,#14161d 18%,#14161d 82%,transparent);width:100%;padding:26px 10px;
+  text-align:center;animation:cutin .34s cubic-bezier(.2,.9,.3,1) both;border-top:2px solid var(--gold);border-bottom:2px solid var(--gold)}
+.cutin .band .t{font-family:"Hiragino Mincho ProN","Yu Mincho","Noto Serif JP",serif;font-size:clamp(34px,9vw,56px);font-weight:800;color:#f3ecdd;letter-spacing:.14em}
+.cutin .band .s{color:#e0aa4e;font-weight:900;font-size:14px;letter-spacing:.3em;margin-top:4px}
+.vignette{position:fixed;inset:0;z-index:60;pointer-events:none;opacity:0;transition:opacity .3s;
+  background:radial-gradient(ellipse at center,transparent 46%,rgba(160,20,10,.55))}
+.vignette.show{opacity:1}
+#particles{position:fixed;inset:0;z-index:65;pointer-events:none;overflow:hidden}
+#particles i{position:absolute;border-radius:3px;pointer-events:none}
+.toast{
+  position:fixed;left:50%;bottom:calc(26px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
+  transform:translateX(-50%) translateY(20px);background:#171b24;color:#f3ecdd;font-weight:800;font-size:14px;
+  padding:13px 24px;border-radius:999px;opacity:0;pointer-events:none;transition:.25s ease;z-index:80;white-space:nowrap;
+  border:1px solid rgba(255,240,214,.25);box-shadow:0 12px 30px rgba(0,0,0,.4);max-width:92vw;text-overflow:ellipsis;overflow:hidden;
+}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+
+/* online versus */
+.online-panel{margin-top:14px;background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);padding:16px}
+.online-head{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.online-head b{font-size:17px}
+.online-status{font-size:12.5px;font-weight:900;padding:4px 12px;border-radius:999px;border:1px solid var(--line);background:var(--panel2);color:var(--sub)}
+.online-status.on{color:var(--good)} .online-status.off{color:var(--bad)} .online-status.wait{color:var(--gold)}
+.online-actions{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:12px 0 4px}
+.online-actions input{flex:1;min-width:140px;min-height:46px;border:1px solid var(--line);border-radius:12px;background:var(--panel2);padding:8px 14px;font-weight:900;letter-spacing:.22em;text-transform:uppercase;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+.online-create{background:linear-gradient(180deg,#f0cd7e,#c79a35)!important;color:#2a1d04!important;border-color:transparent!important}
+.room-code{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:clamp(34px,9vw,48px);font-weight:700;letter-spacing:.3em;text-align:center;margin:8px 0 2px;color:var(--gold)}
+.online-players{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin:10px 0}
+.player-chip{display:inline-flex;align-items:center;gap:7px;border:1px solid var(--line);background:var(--panel2);border-radius:999px;padding:7px 14px;font-weight:800;font-size:13.5px}
+.presence{width:10px;height:10px;border-radius:50%;background:#999;flex:none}
+.presence.on{background:var(--good);box-shadow:0 0 8px var(--good)}
+.presence.wait{background:var(--gold)} .presence.off{background:var(--bad)}
+.online-setup{margin-top:14px;border:1px dashed var(--gold);border-radius:14px;padding:14px;background:var(--panel2)}
+.online-setup textarea{width:100%;min-height:150px;border:1px solid var(--line);border-radius:10px;background:var(--panel);color:var(--ink);font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:11.5px;line-height:1.6;padding:10px}
+.online-bar{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;border:1px solid var(--line);border-radius:13px;padding:8px 8px 8px 14px;margin-bottom:12px;background:rgba(0,0,0,.28);font-size:13.5px;font-weight:800;color:var(--ink)}
+.online-bar .ghostbtn{min-height:38px;padding:6px 14px}
+.online-wait{text-align:center;padding:26px 10px 18px}
+.wait-title{font-weight:900;font-size:18px;margin:12px 0 6px;line-height:1.5}
+.wait-dots{display:flex;gap:8px;justify-content:center}
+.wait-dots i{width:12px;height:12px;border-radius:50%;background:var(--acc);animation:waitPulse 1.2s ease-in-out infinite}
+.wait-dots i:nth-child(2){animation-delay:.18s}.wait-dots i:nth-child(3){animation-delay:.36s}
+@keyframes waitPulse{0%,100%{transform:scale(.65);opacity:.45}50%{transform:scale(1.15);opacity:1}}
+.publish-box{margin-top:26px;border-top:1px solid var(--line);padding-top:16px;color:var(--sub);font-size:13.5px;line-height:1.85}
+.publish-box summary{cursor:pointer;font-weight:900;color:var(--ink);font-size:15px;min-height:44px;display:flex;align-items:center}
+.publish-box h3{color:var(--ink);font-size:14.5px;margin:16px 0 4px}
+.publish-box p{margin:4px 0}
+a.btn{display:inline-flex;align-items:center;justify-content:center;text-decoration:none}
+
+
+/* rank match */
+.rank-panel{margin-top:14px;background:linear-gradient(160deg,#22262f,#14161d);color:#f3ecdd;border:1px solid rgba(255,240,214,.18);border-radius:var(--radius);box-shadow:var(--shadow);padding:16px;position:relative;overflow:hidden}
+.rank-panel::before{content:"";position:absolute;inset:0 0 auto;height:3px;background:linear-gradient(90deg,#ff5c3c,#e0aa4e,#57d9c5)}
+.rank-head{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.rank-badge{font-family:"Hiragino Mincho ProN","Yu Mincho","Noto Serif JP",serif;font-weight:800;font-size:19px;color:#1c1405;padding:7px 20px;border-radius:999px;box-shadow:0 6px 16px rgba(0,0,0,.4)}
+.rank-rating{font-family:"Hiragino Mincho ProN","Yu Mincho","Noto Serif JP",serif;font-size:38px;font-weight:800;line-height:1}
+.rank-rating small{font-size:13px;color:#b9b2a2;font-weight:800}
+.rank-next{margin-left:auto;text-align:right;font-size:13px;font-weight:800;color:#e0aa4e;line-height:1.6}
+.rank-bar{height:10px;border-radius:99px;background:rgba(255,255,255,.12);overflow:hidden;margin:12px 0 8px}
+.rank-bar i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,#ff5c3c,#e0aa4e,#ffe27a);transition:width .7s ease}
+.rank-record{font-size:13px;color:#b9b2a2;font-weight:700;line-height:1.7}
+.rank-actions{display:flex;gap:9px;flex-wrap:wrap;margin-top:12px}
+.rank-start{border:0;border-radius:14px;min-height:54px;padding:12px 26px;font-weight:900;font-size:17px;background:linear-gradient(180deg,#ff8a66,#d6452c);color:#fff;box-shadow:0 8px 20px rgba(214,69,44,.4);flex:1;min-width:200px;transition:transform .12s}
+.rank-start:active{transform:scale(.965)}
+.rank-panel .ghostbtn{background:rgba(255,255,255,.07);border-color:rgba(255,240,214,.28);color:#f3ecdd;min-height:54px}
+.leaderboard{list-style:none;margin:14px 0 2px;padding:0;display:flex;flex-direction:column;gap:6px}
+.leaderboard li{display:flex;align-items:center;gap:12px;background:rgba(255,255,255,.06);border:1px solid rgba(255,240,214,.14);border-radius:11px;padding:9px 14px;font-weight:800}
+.lb-rank{font-family:"Hiragino Mincho ProN","Yu Mincho","Noto Serif JP",serif;color:#e0aa4e;font-size:18px;min-width:26px;text-align:center}
+.lb-name{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lb-rate{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:17px}
+.lb-rec{color:#b9b2a2;font-size:12.5px}
+#resultRank{font-weight:900;color:#e0aa4e;font-size:16px;min-height:24px}
+
+/* rank queue / leaderboard extras / stamps */
+.rank-actions .rank-practice{flex:0 1 auto}
+@media(max-width:560px){.rank-start{flex:1 1 100%}.rank-actions .ghostbtn{flex:1 1 auto}}
+#rankNameNote{color:#b9b2a2;margin:10px 0 0}
+.queue-box{margin-top:14px;border:1px solid rgba(224,170,78,.45);background:rgba(224,170,78,.08);border-radius:14px;padding:16px;text-align:center}
+.queue-title{font-family:"Hiragino Mincho ProN","Yu Mincho","Noto Serif JP",serif;font-size:21px;font-weight:800;color:#f3ecdd}
+.queue-sub{color:#b9b2a2;font-size:13px;font-weight:700;line-height:1.8;margin:6px 0 0}
+.queue-elapsed{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:30px;font-weight:700;color:#e0aa4e;margin:8px 0 0}
+.queue-actions{display:flex;gap:9px;flex-wrap:wrap;justify-content:center;margin-top:12px}
+.queue-actions .ghostbtn{min-height:48px}
+.lb-head{display:flex;align-items:center;gap:10px;margin:16px 0 0}
+.lb-head b{font-size:16px;color:#f3ecdd}
+.lb-head .ghostbtn{margin-left:auto;min-height:38px;padding:6px 14px;font-size:12.5px}
+.lb-me{margin-top:10px;border:1px solid rgba(224,170,78,.55);background:rgba(224,170,78,.12);border-radius:12px;padding:11px 14px;font-weight:800;line-height:1.7;color:#f3ecdd}
+.lb-me .lb-me-rank{font-family:"Hiragino Mincho ProN","Yu Mincho","Noto Serif JP",serif;font-size:20px;color:#e0aa4e}
+.lb-note{color:#b9b2a2;font-size:13px;line-height:1.8;margin:12px 0 2px}
+.leaderboard li.is-me{border-color:rgba(224,170,78,.8);background:rgba(224,170,78,.16)}
+.leaderboard li.top1 .lb-rank{color:#ffd76a;font-size:21px}
+.leaderboard li.top2 .lb-rank{color:#dfe6f2}
+.leaderboard li.top3 .lb-rank{color:#e8a06a}
+.lb-tier{flex:none;font-size:11px;font-weight:900;color:#1c1405;padding:2px 9px;border-radius:999px}
+.lb-you{flex:none;font-size:11px;font-weight:900;color:#e0aa4e;border:1px solid rgba(224,170,78,.6);padding:2px 8px;border-radius:999px}
+@media(max-width:480px){.lb-rec{display:none}}
+.stamp-dock{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(10px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));z-index:45;width:min(680px,calc(100vw - 20px));background:rgba(20,22,29,.92);border:1px solid rgba(255,240,214,.22);border-radius:18px;box-shadow:0 14px 34px rgba(0,0,0,.45);padding:9px 12px 11px;backdrop-filter:blur(6px)}
+.stamp-dock .stamp-label{font-size:11px;font-weight:900;letter-spacing:.18em;color:#b9b2a2;text-align:center;margin-bottom:7px}
+.stamp-chips{display:flex;flex-wrap:wrap;gap:7px;justify-content:center}
+.stamp-chip{border:1px solid rgba(255,240,214,.3);background:rgba(255,255,255,.07);color:#f3ecdd;border-radius:999px;min-height:42px;padding:8px 15px;font-weight:900;font-size:14px;transition:.15s}
+.stamp-chip:active{transform:scale(.93)}
+.stamp-chip:disabled{opacity:.38;cursor:not-allowed}
+html.stamp-on .wrap{padding-bottom:170px}
+#resultStamps{margin:12px 0 2px}
+#resultStamps .stamp-label{font-size:11px;font-weight:900;letter-spacing:.18em;color:#b9b2a2;margin-bottom:7px}
+#stampPops{position:fixed;left:0;right:0;bottom:calc(128px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));z-index:75;pointer-events:none;display:flex;flex-direction:column;gap:8px;padding:0 16px}
+.stamp-pop{align-self:flex-start;max-width:min(420px,88vw);background:linear-gradient(160deg,#2b3040,#171b24);color:#f3ecdd;border:1.5px solid rgba(224,170,78,.65);border-radius:18px 18px 18px 5px;padding:10px 18px 12px;box-shadow:0 16px 36px rgba(0,0,0,.5);animation:stampPop .32s cubic-bezier(.2,.9,.3,1.25) both}
+.stamp-pop.mine{align-self:flex-end;border-radius:18px 18px 5px 18px;border-color:rgba(255,138,102,.65)}
+.stamp-pop .who{font-size:11.5px;font-weight:900;color:#e0aa4e;letter-spacing:.06em}
+.stamp-pop .txt{font-family:"Hiragino Mincho ProN","Yu Mincho","Noto Serif JP",serif;font-size:25px;font-weight:800;line-height:1.35}
+.stamp-pop.out{opacity:0;transform:translateY(8px);transition:.3s}
+@keyframes stampPop{from{opacity:0;transform:translateY(16px) scale(.85)}to{opacity:1;transform:none}}
+@media(max-width:480px){.stamp-chip{padding:8px 12px;font-size:13.5px;min-height:40px}.stamp-pop .txt{font-size:22px}}
+
+
+/* widget */
+#widget{display:none}
+html[data-hatch-view="widget"] body{background:transparent}
+html[data-hatch-view="widget"] #app{display:none}
+html[data-hatch-view="widget"] #widget{
+  display:flex;flex-direction:column;justify-content:center;height:100dvh;padding:24px;color:var(--ink);
+  font-family:system-ui,-apple-system,"Hiragino Kaku Gothic ProN","Yu Gothic UI","Noto Sans JP",sans-serif;
+}
+#widget .wscore{font-family:"Hiragino Mincho ProN","Yu Mincho","Noto Serif JP",serif;font-size:44px;font-weight:800;line-height:1.15}
+#widget .wscore .a{color:var(--p1)} #widget .wscore .b{color:var(--p2)}
+#widget .wsub{color:var(--sub);font-size:13px;font-weight:800;line-height:1.7;margin-top:4px}
+#widget .wlist{margin-top:12px;font-size:13px;font-weight:700;line-height:1.9;color:var(--sub)}
+html[data-hatch-size="small"] #widget .wlist,html[data-hatch-size="watch"] #widget .wlist,html[data-hatch-size="watch_round"] #widget .wlist{display:none}
+html[data-hatch-size="watch"] #widget,html[data-hatch-size="watch_round"] #widget{color:#fff;text-align:center;align-items:center;padding:24px 34px}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<section id="widget" aria-label="通算スコア">
+  <div class="wsub">ブラフ番長・通算</div>
+  <div class="wscore"><span class="a" id="wP1">0</span> − <span class="b" id="wP2">0</span></div>
+  <div class="wsub" id="wNames">プレイヤー1 vs プレイヤー2</div>
+  <div class="wlist">数字ブラフ<br>3桁の秘密数字＋1回だけの嘘</div>
+</section>
+
+<div id="app" class="wrap">
+  <main id="home">
+    <div class="hero-panel">
+      <div class="kicker">ブラフ番長・数字ブラフ</div>
+      <h1>ウソを見抜け、番長になれ。</h1>
+      <p>お互いの<b>3桁の秘密数字</b>を当て合う読み合い。推測すると<b>ヒット</b>（位置も合う）と<b>ブロー</b>（数字だけ合う）が返ってくる。ただし回答する側は<b>1回だけ嘘をつける</b>。その1回の嘘を、候補の推移から見抜けるか。</p>
+      <div class="hero-demo" aria-hidden="true">
+        <div class="hero-slots"><span>?</span><span>?</span><span>?</span></div>
+        <span class="hero-vs">に推測</span>
+        <div class="hero-ex"><span class="mono">472</span> → <span class="pill hit">1ヒット</span> <span class="pill blow">1ブロー</span><br>…本当？ それとも嘘？</div>
+      </div>
+      <div class="hero-steps">
+        <span><b>1</b>3桁の秘密数字を決める</span>
+        <span><b>2</b>交互に推測して推理</span>
+        <span><b>3</b>回答は1回だけ嘘OK</span>
+      </div>
+    </div>
+    <div class="quick">
+      <button class="qbtn q-cpu" id="quickCpuBtn" onclick="quickCpu()">すぐCPUと対戦<small id="quickCpuSub">1人で今すぐ</small></button>
+      <button class="qbtn q-rank" onclick="startRankMatch()">ランクマッチを探す<small>対人・レートが動く</small></button>
+      <button class="qbtn q-online" onclick="quickOnline()">友達とオンライン<small>6文字ルームコード</small></button>
+      <button class="qbtn q-2p" onclick="quick2p()">1台で2人対戦<small>スマホを渡し合って</small></button>
+    </div>
+    <button class="tut-link" onclick="showTutorial()">あそびかたを触ってみる（30秒）</button>
+
+    <div class="scorebar" aria-label="通算スコア">
+      <div class="score-side s1"><div class="nm" id="scoreName1">プレイヤー1</div><div class="wins" id="scoreWins1">0</div></div>
+      <div class="score-mid"><div class="vs">通算</div><div id="scoreDraws">引き分け 0</div></div>
+      <div class="score-side s2"><div class="nm" id="scoreName2">プレイヤー2</div><div class="wins" id="scoreWins2">0</div></div>
+    </div>
+
+
+    <section class="rank-panel" id="rankPanel" aria-label="ランクマッチ">
+      <div class="rank-head">
+        <span class="rank-badge" id="rankBadge">ブロンズ</span>
+        <span class="rank-rating"><span id="rankRating">1000</span> <small>レート</small></span>
+        <span class="rank-next" id="rankNext"></span>
+      </div>
+      <div class="rank-bar"><i id="rankBarFill" style="width:10%"></i></div>
+      <div class="rank-record" id="rankRecord"></div>
+      <div class="rank-actions">
+        <button class="rank-start" id="rankQueueBtn" onclick="startRankMatch()">ランクマッチ（対人）を探す</button>
+        <button class="ghostbtn rank-practice" onclick="startRankPractice()">CPUと練習</button>
+        <button class="ghostbtn" onclick="showLeaderboard()">全体ランキング</button>
+      </div>
+      <p class="small" style="color:#b9b2a2;margin:10px 0 0">ランクマッチは待機列に入って、レートが近い相手と自動でマッチ。数字ブラフで対戦して、勝てばレート上昇、連勝ボーナスあり。相手が見つからない時はCPU練習も選べます（CPU練習ではレートは変わりません）。</p>
+      <p class="small" id="rankNameNote"></p>
+      <div id="queueBox" class="queue-box hidden" aria-live="polite">
+        <div class="wait-dots"><i></i><i></i><i></i></div>
+        <div class="queue-title" id="queueTitle">対戦相手を探しています</div>
+        <div class="queue-elapsed" id="queueElapsed">0秒</div>
+        <p class="queue-sub" id="queueSub"></p>
+        <div id="queueTimeout" class="hidden">
+          <p class="queue-sub">相手が見つかりにくい時間帯かもしれません。待ち続けてもいいし、CPU練習やルームコードで友達との対戦もできます。</p>
+          <div class="queue-actions">
+            <button class="ghostbtn" onclick="queueToPractice()">CPUと練習する</button>
+            <button class="ghostbtn" onclick="retryRankQueue()">探し直す</button>
+          </div>
+        </div>
+        <div class="queue-actions">
+          <button class="ghostbtn" onclick="cancelRankQueue()">キャンセル</button>
+        </div>
+      </div>
+      <div id="rankSetupBox" class="hidden"></div>
+      <div id="leaderboardBox"></div>
+    </section>
+
+    <div class="controls">
+      <div class="seg" role="group" aria-label="対戦モード">
+        <button id="mode2p" class="on" onclick="setMode('2p')">2人対戦</button>
+        <button id="modeCpu" onclick="setMode('cpu')">CPU対戦</button>
+        <button id="modeOnline" onclick="setMode('online')">オンライン対戦</button>
+      </div>
+      <div class="seg diff" id="diffSeg" role="group" aria-label="CPUの強さ" style="display:none">
+        <button data-d="easy" onclick="setDiff('easy')">やさしい</button>
+        <button data-d="normal" onclick="setDiff('normal')">ふつう</button>
+        <button data-d="strong" onclick="setDiff('strong')">つよい</button>
+      </div>
+      <div class="namebox">
+        <label><span class="dot d1"></span><input id="name1" maxlength="8" value="プレイヤー1" aria-label="プレイヤー1の名前"></label>
+        <label id="name2wrap"><span class="dot d2"></span><input id="name2" maxlength="8" value="プレイヤー2" aria-label="プレイヤー2の名前"></label>
+      </div>
+      <button class="ghostbtn" id="soundBtn" onclick="toggleSound()">音：オン</button>
+      <button class="ghostbtn" id="resetBtn" onclick="resetScores()">スコアを消す</button>
+    </div>
+    <p class="small muted" id="modeNote" style="margin:4px 2px 0">秘密の場面では受け渡し画面が出ます。受け取った人が2回押すと開くので、渡す途中で中身は見えません。</p>
+
+    <section class="online-panel hidden" id="onlinePanel" aria-label="オンライン対戦">
+      <div class="online-head"><b>オンライン対戦</b><span class="online-status wait" id="onlineStatus">未接続</span></div>
+      <div id="onlineLobby">
+        <p class="small muted" style="margin:8px 0 0">ニックネームは上の名前欄（<b id="onlineMyName">プレイヤー1</b>）を使います。部屋を作って6文字のルームコードを相手に伝えるか、コードを入力して参加してください。秘密の数字は相手の画面に表示されません。</p>
+        <div class="online-actions">
+          <button class="ghostbtn online-create" onclick="createRoom()">部屋を作る</button>
+          <input id="roomCodeInput" maxlength="6" placeholder="ルームコード" autocapitalize="characters" autocomplete="off" aria-label="ルームコード">
+          <button class="ghostbtn" onclick="joinRoom()">参加する</button>
+        </div>
+        <p class="small muted">招待リンクの末尾に <span class="mono">#room=コード</span> を付けると、コードが自動で入力されます。途中で切れても、同じコード・同じニックネームで再参加すれば続きから遊べます。</p>
+      </div>
+      <div id="onlineRoom" class="hidden">
+        <p class="small muted center" style="margin:8px 0 0">ルームコード（相手に伝えてね）</p>
+        <div class="room-code" id="roomCodeBig">------</div>
+        <div class="online-players" id="onlinePlayers"></div>
+        <p class="small muted center" id="onlineRoomHint"></p>
+        <div class="online-actions" style="justify-content:center">
+          <button class="ghostbtn" id="onlineStartBtn" onclick="openGame('number')">数字ブラフをはじめる</button>
+          <button class="ghostbtn" onclick="copyRoomCode()">コードをコピー</button>
+          <button class="ghostbtn" onclick="pollRoom();heartbeat()">再接続を試す</button>
+          <button class="ghostbtn" onclick="leaveRoom()">部屋を出る</button>
+        </div>
+      </div>
+      <div class="online-setup hidden" id="onlineSetup">
+        <b>オンライン対戦の準備がまだです（管理者向け）</b>
+        <p class="small muted">Supabaseに部屋用テーブルがまだありません。下のSQLを Supabase ダッシュボードの SQL Editor に貼って1回実行すると、オンライン対戦が使えるようになります（同じSQLは <span class="mono">assets/supabase_setup.sql</span> にもあります）。1台2人対戦とCPU対戦はこのままでも遊べます。</p>
+        <textarea id="onlineSql" readonly aria-label="セットアップ用SQL"></textarea>
+        <div class="online-actions"><button class="ghostbtn" onclick="copyOnlineSql()">SQLをコピー</button></div>
+      </div>
+    </section>
+
+    <div class="startbar"><button class="btn gold" id="startBtn" onclick="openGame('number')">数字ブラフをはじめる</button></div>
+    <p class="foot-note">名前とスコアは開くたび「プレイヤー1」「プレイヤー2」の0−0から。ランクマッチのレートと戦績はこの端末に保存されます。</p>
+    <details class="publish-box">
+      <summary>あそびかた・公開情報</summary>
+      <h3>数字ブラフのルール</h3>
+      <p>各自、重複なしの<b>3桁の秘密数字</b>を設定。交互に推測し、<b>ヒット</b>（位置も数字も合う）と<b>ブロー</b>（数字だけ合う）で答えます。各自<b>1回だけ嘘の回答</b>ができます（3ヒットだけは嘘つけません）。先に当てた方が勝ち。先攻が当てた場合は、後攻にも最後の1回があり、当てれば引き分けです。</p>
+      <h3>4つの対戦方法</h3>
+      <p><b>ランクマッチ</b>：待機列でレートが近い相手と自動マッチ。レート・戦績・ランキングが動くのはこの対人ランクマッチだけです。</p>
+      <p><b>オンライン対戦</b>：部屋を作って6文字のルームコードを相手に伝えるだけ。ホストが「数字ブラフをはじめる」を押すと、相手の画面も自動で始まります。相手の手番・接続状態・離脱が表示され、切れても同じコードで再参加できます。対戦中は画面下の定型スタンプ（よろしく！・ナイス！・もう1回！など8種）で気持ちを送れます。自由入力のチャットはありません。</p>
+      <p><b>1台2人対戦</b>：スマホ1台を2人で囲んで。秘密の場面では受け渡し画面が出て、受け取った人が2回押すと開くので、渡す途中で中身は見えません。</p>
+      <p><b>CPU対戦</b>：強さ3段階（やさしい・ふつう・つよい）。CPUも嘘をついてきます。「あそびかた」で触れるチュートリアルが見られます。</p>
+      <h3>ランクマッチについて</h3>
+      <p>レートは初期1000。ルーキー→ブロンズ→シルバー→ゴールド→プラチナ→ダイヤ→マスター→番長の順に昇格します。勝てばレート上昇（連勝ボーナスあり）、負ければ下降。CPU練習・CPU対戦・1台2人対戦・ルームコードのオンライン対戦ではレートは変わりません。全体ランキングには上位20人と自分の順位が表示され、名前は名前欄のニックネームが使われます。</p>
+      <h3>オンライン対戦について</h3>
+      <p>参加時にプレイヤートークンが発行され、部屋の読み書きはそのトークンを持つ2人だけに限られます。秘密の数字は相手の画面には表示されませんが、同期データとしては相手の端末に届く簡易方式なので、本当に秘密にしたい情報は入れないでください。ニックネーム以外の個人情報は送られません。</p>
+      <h3>公開用テキスト</h3>
+      <p>itch.ioなどの公開ページにそのまま貼れる説明文です（<span class="mono">assets/itch_description.txt</span> にもあります）。</p>
+      <div class="online-actions"><button class="ghostbtn" onclick="copyItchText()">itch.io用説明文をコピー</button></div>
+      <p class="small">ブラフ番長 v4.0（数字ブラフ1本）／ ブラウザでそのまま遊べます。インストール不要。</p>
+    </details>
+  </main>
+
+  <main id="gameView" class="hidden">
+    <div class="gamehead">
+      <button class="backbtn" onclick="goHome()">← トップ</button>
+      <div><div class="no" id="gameNo"></div><h2 id="gameTitle"></h2></div>
+      <div class="spacer"></div>
+      <button class="ghostbtn" onclick="showTutorial(true)">あそびかた</button>
+    </div>
+    <div class="online-bar hidden" id="onlineBar"><span id="onlineBarText"></span><button class="ghostbtn" onclick="leaveRoom()">部屋を出る</button></div>
+    <div class="rule" id="gameRule"></div>
+    <div id="gameBody"></div>
+  </main>
+</div>
+
+<div class="overlay" id="passOverlay" role="dialog" aria-modal="true">
+  <div class="sheet">
+    <div class="passface" id="passFace">渡</div>
+    <div class="kicker">端末を渡してね</div>
+    <h2 id="passTitle"></h2>
+    <p id="passMsg"></p>
+    <div class="curtain"></div>
+    <p class="small">秘密はカーテンの向こう。受け取った人だけ、ボタンを2回押して開いてください。</p>
+    <div class="btnrow"><button class="btn gold holdbtn" id="passReady"><span class="fill" id="passFill"></span><span id="passReadyLabel">2回押して開く</span></button></div>
+  </div>
+</div>
+
+<div class="overlay" id="resultOverlay" role="dialog" aria-modal="true">
+  <div class="sheet">
+    <div class="kicker" id="resultKicker">結果</div>
+    <h2 id="resultTitle"></h2>
+    <div><span class="titlebadge" id="resultBadge"></span></div>
+    <div class="resultscore"><span class="a" id="resultA">0</span> − <span class="b" id="resultB">0</span></div>
+    <p id="resultDetail"></p>
+    <p id="resultRank"></p>
+    <p id="resultTotal" style="font-weight:900;color:#f3ecdd"></p>
+    <div id="resultStamps" class="hidden"></div>
+    <div class="btnrow">
+      <button class="btn gold" onclick="rematch()">もう1回</button>
+      <button class="btn sub" onclick="copyShare()">結果をコピー</button>
+      <a class="btn sub" id="xShareBtn" href="#" target="_blank" rel="noopener">Xでシェア</a>
+      <button class="btn sub" onclick="closeResultHome()">トップへ</button>
+    </div>
+  </div>
+</div>
+
+<div class="overlay" id="tutOverlay" role="dialog" aria-modal="true">
+  <div class="sheet" style="text-align:left;background:linear-gradient(170deg,#22262f,#14161d);color:#f3ecdd;border-color:rgba(255,240,214,.18)">
+    <div class="kicker" id="tutKicker"></div>
+    <h2 id="tutTitle" style="text-align:center"></h2>
+    <div id="tutBody"></div>
+    <div class="btnrow"><button class="btn gold" id="tutClose">わかった</button></div>
+  </div>
+</div>
+
+<div class="cutin" id="cutin"><div class="band"><div class="t" id="cutinText"></div><div class="s" id="cutinSub"></div></div></div>
+<div class="vignette" id="vignette"></div>
+<div id="particles"></div>
+<div class="stamp-dock hidden" id="stampDock" aria-label="スタンプ">
+  <div class="stamp-label">スタンプを送る</div>
+  <div class="stamp-chips" id="stampChips"></div>
+</div>
+<div id="stampPops" aria-live="polite"></div>
+<div class="toast" id="toast"></div>
+<script>
+"use strict";
+/* ================= core ================= */
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const rnd=n=>Math.floor(Math.random()*n);
+const pick=a=>a[rnd(a.length)];
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+let timers=[];
+const later=(fn,ms)=>{const t=setTimeout(fn,ms);timers.push(t);return t};
+const clearTimers=()=>{timers.forEach(clearTimeout);timers=[]};
+
+/* ---------- sound: SFX + ambient ---------- */
+let audioCtx=null,soundOn=true,ambientTimer=null,ambientNodes=[];
+function ac(){
+  if(!audioCtx)audioCtx=new (window.AudioContext||window.webkitAudioContext)();
+  if(audioCtx.state==="suspended")audioCtx.resume();
+  return audioCtx;
+}
+function tone(f,d,type,g,delay,slideTo){
+  if(!soundOn)return;
+  try{
+    const ctx=ac(),t=ctx.currentTime+(delay||0);
+    const o=ctx.createOscillator(),gn=ctx.createGain();
+    o.type=type||"sine";o.frequency.setValueAtTime(f,t);
+    if(slideTo)o.frequency.exponentialRampToValueAtTime(slideTo,t+(d||0.12));
+    gn.gain.setValueAtTime(g||0.05,t);
+    gn.gain.exponentialRampToValueAtTime(0.0001,t+(d||0.12));
+    o.connect(gn);gn.connect(ctx.destination);o.start(t);o.stop(t+(d||0.12)+0.03);
+  }catch(e){}
+}
+function noiseBurst(dur,g,freq,delay){
+  if(!soundOn)return;
+  try{
+    const ctx=ac(),t=ctx.currentTime+(delay||0);
+    const len=Math.max(1,ctx.sampleRate*dur);
+    const buf=ctx.createBuffer(1,len,ctx.sampleRate);
+    const data=buf.getChannelData(0);
+    for(let i=0;i<len;i++)data[i]=(Math.random()*2-1)*(1-i/len);
+    const src=ctx.createBufferSource();src.buffer=buf;
+    const flt=ctx.createBiquadFilter();flt.type="bandpass";flt.frequency.value=freq||1800;flt.Q.value=0.9;
+    const gn=ctx.createGain();gn.gain.setValueAtTime(g||0.08,t);
+    gn.gain.exponentialRampToValueAtTime(0.0001,t+dur);
+    src.connect(flt);flt.connect(gn);gn.connect(ctx.destination);src.start(t);
+  }catch(e){}
+}
+function sfx(name){
+  if(name==="tap")tone(680,.06,"sine",.035);
+  else if(name==="crack"){noiseBurst(.09,.14,2600);noiseBurst(.13,.09,1300,.03);tone(180,.1,"triangle",.05,0,90)}
+  else if(name==="eat"){tone(220,.1,"triangle",.06);tone(155,.13,"triangle",.05,.05)}
+  else if(name==="good"){tone(660,.1,"sine",.045);tone(880,.15,"sine",.045,.09)}
+  else if(name==="bad"){tone(196,.22,"sawtooth",.03);tone(147,.32,"sawtooth",.026,.12)}
+  else if(name==="win"){[523,659,784,1047].forEach((f,i)=>tone(f,.22,"triangle",.055,i*.12))}
+  else if(name==="dice"){for(let i=0;i<5;i++)noiseBurst(.045,.07,900+Math.random()*1600,i*.07)}
+  else if(name==="coin"){tone(1175,.09,"sine",.045);tone(1568,.17,"sine",.04,.08)}
+  else if(name==="chip"){noiseBurst(.04,.09,3400);noiseBurst(.05,.07,2600,.05)}
+  else if(name==="stamp"){noiseBurst(.12,.13,420);tone(90,.16,"sine",.09,0,55)}
+  else if(name==="heart"){tone(58,.13,"sine",.13);tone(52,.11,"sine",.1,.17)}
+  else if(name==="flip"){noiseBurst(.1,.06,2100);tone(440,.08,"triangle",.03,.05,660)}
+  else if(name==="alarm"){tone(988,.12,"square",.025);tone(988,.12,"square",.025,.16)}
+  else if(name==="reveal"){[392,523,659].forEach((f,i)=>tone(f,.3,"triangle",.04,i*.09))}
+  else if(name==="boom"){noiseBurst(.55,.2,240);tone(72,.55,"sine",.16,0,36);noiseBurst(.3,.1,900,.02)}
+  else if(name==="empty"){tone(320,.07,"square",.025);noiseBurst(.05,.05,2400,.03)}
+  else if(name==="slam"){noiseBurst(.1,.13,700);tone(120,.12,"triangle",.07,0,70)}
+  else if(name==="splash"){noiseBurst(.22,.1,1100);noiseBurst(.16,.07,600,.05);tone(300,.14,"sine",.03,0,180)}
+}
+const AMBIENT={
+  number:{root:130.81,notes:[1,1.189,1.498,2],wave:"triangle"}
+};
+function startAmbient(gameId){
+  stopAmbient();
+  if(!soundOn||!AMBIENT[gameId])return;
+  const cfg=AMBIENT[gameId];let step=0;
+  const playChord=()=>{
+    if(!soundOn)return;
+    try{
+      const ctx=ac(),t=ctx.currentTime;
+      const chord=[cfg.notes[step%4],cfg.notes[(step+2)%4]];
+      chord.forEach(m=>{
+        const o=ctx.createOscillator(),gn=ctx.createGain(),flt=ctx.createBiquadFilter();
+        o.type=cfg.wave;o.frequency.value=cfg.root*m;
+        flt.type="lowpass";flt.frequency.value=720;
+        gn.gain.setValueAtTime(0.0001,t);
+        gn.gain.exponentialRampToValueAtTime(0.013,t+0.9);
+        gn.gain.exponentialRampToValueAtTime(0.0001,t+3.4);
+        o.connect(flt);flt.connect(gn);gn.connect(ctx.destination);
+        o.start(t);o.stop(t+3.5);ambientNodes.push(o);
+      });
+      if(step%2===1)tone(cfg.root*4*cfg.notes[rnd(4)],.5,"sine",.008,.4);
+      step++;
+    }catch(e){}
+  };
+  playChord();
+  ambientTimer=setInterval(playChord,3400);
+}
+function stopAmbient(){
+  if(ambientTimer){clearInterval(ambientTimer);ambientTimer=null}
+  ambientNodes.forEach(o=>{try{o.stop()}catch(e){}});
+  ambientNodes=[];
+}
+function toggleSound(){
+  soundOn=!soundOn;
+  $("soundBtn").textContent="音："+(soundOn?"オン":"オフ");
+  if(soundOn){sfx("tap");if(currentGame)startAmbient(currentGame)}
+  else stopAmbient();
+}
+
+/* ---------- particles & cut-in ---------- */
+function burst(x,y,colors,n,spread){
+  const box=$("particles");
+  for(let i=0;i<(n||18);i++){
+    const p=document.createElement("i");
+    const size=4+Math.random()*7;
+    p.style.cssText=`left:${x}px;top:${y}px;width:${size}px;height:${size*0.7}px;background:${pick(colors)}`;
+    box.appendChild(p);
+    const ang=Math.random()*Math.PI*2,dist=(spread||90)*(0.4+Math.random());
+    p.animate([
+      {transform:"translate(-50%,-50%) rotate(0deg)",opacity:1},
+      {transform:`translate(${Math.cos(ang)*dist-8}px,${Math.sin(ang)*dist+70}px) rotate(${rnd(540)-270}deg)`,opacity:0}
+    ],{duration:650+Math.random()*550,easing:"cubic-bezier(.2,.8,.3,1)"}).onfinish=()=>p.remove();
+  }
+}
+function burstAtEl(el,colors,n){
+  if(!el)return;
+  const r=el.getBoundingClientRect();
+  burst(r.left+r.width/2,r.top+r.height/2,colors,n||16,80);
+}
+function confetti(){
+  const colors=["#e0aa4e","#ff8a66","#8fb0ff","#5fd598","#ff6fe0","#fff3d6"];
+  for(let k=0;k<3;k++)later(()=>burst(innerWidth*(0.25+0.25*k),innerHeight*0.32,colors,26,170),k*160);
+}
+let cutinTimer=null;
+function cutin(text,sub,ms){
+  $("cutinText").textContent=text;
+  $("cutinSub").textContent=sub||"";
+  const c=$("cutin");
+  c.classList.remove("show");void c.offsetWidth;c.classList.add("show");
+  if(cutinTimer)clearTimeout(cutinTimer);
+  cutinTimer=setTimeout(()=>c.classList.remove("show"),ms||1050);
+}
+function flashVignette(ms){
+  $("vignette").classList.add("show");
+  later(()=>$("vignette").classList.remove("show"),ms||900);
+}
+
+/* ---------- state ---------- */
+let mode="2p",diff="normal";
+let rankMatch=false,lastRankDelta=null;
+const DIFF_LABEL={easy:"やさしい",normal:"ふつう",strong:"つよい"};
+const GAMES=[
+{id:"number",no:"ブラフ番長",title:"数字ブラフ",place:"暗号室",hook:"3桁の秘密数字を推理で当てる。ただし各自1回だけ、回答に嘘を混ぜられる。",meta:"約5分・推理と嘘",badge:"暗号解読者",
+ rule:"各自、重複なしの<b>3桁の秘密数字</b>を設定。交互に推測し、<b>ヒット</b>（位置も数字も合う）と<b>ブロー</b>（数字だけ合う）で答えます。各自<b>1回だけ嘘の回答</b>ができます（3ヒットだけは嘘つけません）。先に当てた方が勝ち。",
+ tut:["重複なしの3桁を秘密に決める。","相手の数字を推測すると、ヒット（位置も合う）とブロー（数字だけ合う）が返ってくる。","回答する側は1回だけ嘘をつける。候補数の推移を見ながら疑おう。"]}
+];
+const gameById={};GAMES.forEach(g=>gameById[g.id]=g);
+let currentGame=null,shareText="",resultRecorded=false,resetArmed=false;
+
+let store={scores:{},names:["プレイヤー1","プレイヤー2"],diff:"normal",seen:{}};
+try{
+  const raw=localStorage.getItem("chisei6-v1");
+  if(raw){const parsed=JSON.parse(raw);if(parsed)store=Object.assign(store,parsed)}
+}catch(e){}
+/* 名前と対戦スコアは開くたび初期値から（前回の表示を引き継がない）。
+   保存するのはランクのレート・戦績、CPUの強さ、チュートリアル既読だけ。 */
+store.names=["プレイヤー1","プレイヤー2"];
+store.scores={};
+GAMES.forEach(g=>{store.scores[g.id]={p1:0,p2:0,draw:0}});
+if(!store.seen)store.seen={};
+diff=store.diff||"normal";
+function saveStore(){
+  try{
+    const persist=Object.assign({},store);
+    delete persist.scores;delete persist.names;
+    localStorage.setItem("chisei6-v1",JSON.stringify(persist));
+  }catch(e){}
+}
+saveStore();
+function names(){
+  if(typeof online!=="undefined"&&online.active&&online.names)
+    return [online.names[0]||"ホスト",online.names[1]||"相手待ち"];
+  const n1=($("name1").value||"").trim()||"プレイヤー1";
+  const n2=mode==="cpu"?"CPU":(($("name2").value||"").trim()||"プレイヤー2");
+  return[n1,n2];
+}
+const isCPU=p=>mode==="cpu"&&p===1;
+function totals(){
+  const t={p1:0,p2:0,draw:0};
+  GAMES.forEach(g=>{const s=store.scores[g.id];t.p1+=s.p1;t.p2+=s.p2;t.draw+=s.draw});
+  return t;
+}
+function renderHome(){
+  const ns=names(),t=totals();
+  $("scoreName1").textContent=ns[0];$("scoreName2").textContent=ns[1];
+  $("scoreWins1").textContent=t.p1;$("scoreWins2").textContent=t.p2;
+  $("scoreDraws").textContent="引き分け "+t.draw;
+  $("wP1").textContent=t.p1;$("wP2").textContent=t.p2;
+  $("wNames").textContent=ns[0]+" vs "+ns[1];
+  document.querySelectorAll("#diffSeg button").forEach(b=>b.classList.toggle("on",b.dataset.d===diff));
+  if(typeof renderRank==="function")renderRank();
+  const sb=$("startBtn");
+  if(sb)sb.textContent=mode==="cpu"?`CPU（${DIFF_LABEL[diff]}）と数字ブラフをはじめる`
+    :mode==="online"?"数字ブラフをはじめる（ホスト）":"2人で数字ブラフをはじめる";
+  const qs=$("quickCpuSub");
+  if(qs)qs.textContent="1人で今すぐ・CPU（"+DIFF_LABEL[diff]+"）";
+}
+function quickCpu(){setMode("cpu");openGame("number")}
+function quick2p(){setMode("2p");openGame("number")}
+function quickOnline(){
+  setMode("online");
+  const panel=$("onlinePanel");
+  if(panel)panel.scrollIntoView({behavior:"smooth",block:"center"});
+}
+function setMode(m){
+  if(typeof cancelRankQueueSilent==="function")cancelRankQueueSilent();
+  if(typeof rankMatch!=="undefined")rankMatch=false;
+  if(m!=="online"&&typeof online!=="undefined"&&online.active)leaveRoom(true);
+  mode=m;sfx("tap");
+  $("mode2p").classList.toggle("on",m==="2p");
+  $("modeCpu").classList.toggle("on",m==="cpu");
+  $("modeOnline").classList.toggle("on",m==="online");
+  $("diffSeg").style.display=m==="cpu"?"flex":"none";
+  $("name2wrap").style.opacity=m==="2p"?1:.35;
+  $("name2").disabled=m!=="2p";
+  $("modeNote").textContent=m==="cpu"
+    ?`CPU（${DIFF_LABEL[diff]}）が相手です。CPUも1回だけ嘘をついてきます。`
+    :m==="online"
+    ?"ルームコードで離れた相手と対戦できます。ホストがはじめると自動で始まります。"
+    :"秘密の場面では受け渡し画面が出ます。受け取った人が2回押すと開くので、渡す途中で中身は見えません。";
+  if(m==="online"){updateOnlineUI();checkOnlineTable()}
+  else if(typeof online!=="undefined")updateOnlineUI();
+  renderHome();
+}
+function setDiff(d){
+  diff=d;store.diff=d;saveStore();sfx("tap");
+  $("modeNote").textContent=`CPU（${DIFF_LABEL[diff]}）が相手です。CPUも1回だけ嘘をついてきます。`;
+  renderHome();
+}
+function resetScores(){
+  if(!resetArmed){
+    resetArmed=true;$("resetBtn").textContent="本当に消す？もう一度押す";
+    later(()=>{resetArmed=false;$("resetBtn").textContent="スコアを消す"},3000);return;
+  }
+  GAMES.forEach(g=>store.scores[g.id]={p1:0,p2:0,draw:0});
+  saveStore();resetArmed=false;$("resetBtn").textContent="スコアを消す";
+  renderHome();toast("スコアを消しました");
+}
+$("name1").addEventListener("input",renderHome);
+$("name2").addEventListener("input",renderHome);
+$("name1").value="プレイヤー1";
+$("name2").value="プレイヤー2";
+
+/* ---------- pass screen (double-tap to open) ---------- */
+let passCb=null,passTaps=0,passTapTimer=null;
+function showPass(player,msg,cb){
+  const ns=names();
+  $("passFace").textContent=ns[player].slice(0,1);
+  $("passFace").style.background=player===0
+    ?"linear-gradient(160deg,#ff8a66,#c73a20)":"linear-gradient(160deg,#6d8ef0,#2749b8)";
+  $("passTitle").textContent=ns[player]+" の番";
+  $("passMsg").textContent=msg;
+  passTaps=0;
+  $("passFill").style.transition="width .18s ease";$("passFill").style.width="0";
+  $("passReadyLabel").textContent="2回押して開く";
+  passCb=cb;$("passOverlay").classList.add("show");
+}
+function passOpen(){
+  $("passOverlay").classList.remove("show");sfx("flip");
+  const cb=passCb;passCb=null;passTaps=0;if(cb)cb();
+}
+(function(){
+  const btn=$("passReady");
+  btn.addEventListener("click",()=>{
+    passTaps++;
+    if(passTaps>=2){
+      if(passTapTimer){clearTimeout(passTapTimer);passTapTimer=null}
+      $("passFill").style.width="100%";
+      passOpen();
+      return;
+    }
+    sfx("tap");
+    $("passFill").style.width="50%";
+    $("passReadyLabel").textContent="もう1回押して開く";
+    if(passTapTimer)clearTimeout(passTapTimer);
+    passTapTimer=setTimeout(()=>{
+      passTaps=0;
+      $("passFill").style.width="0";
+      $("passReadyLabel").textContent="2回押して開く";
+    },2600);
+  });
+  btn.addEventListener("contextmenu",e=>e.preventDefault());
+})();
+function toast(msg){
+  const t=$("toast");t.textContent=msg;t.classList.add("show");
+  later(()=>t.classList.remove("show"),2300);
+}
+
+/* ---------- game shell ---------- */
+function openGame(id,fromRank){
+  id="number";
+  if(!fromRank&&typeof rankMatch!=="undefined")rankMatch=false;
+  if(mode==="online"){
+    if(!online.active){
+      toast("先に部屋を作るか、コードで参加してください");
+      $("onlinePanel").scrollIntoView({behavior:"smooth",block:"center"});return;
+    }
+    const resuming=online.sharedGame===id&&getGameState(id)&&!online.forceNew;
+    if(online.me===1&&!resuming&&!online.allowPick){
+      toast("開始はホストが押します。少し待ってね");return;
+    }
+    online.allowPick=false;
+    if(resuming){enterSharedGame(id);return}
+    online.sharedGame=id;online.seq++;online.result=null;
+    online.handledResultSeq=null;online.leftBy=null;online.forceNew=false;
+  }
+  clearTimers();currentGame=id;resultRecorded=false;lastRankDelta=null;
+  store.names=[($("name1").value||"").trim()||"プレイヤー1",($("name2").value||"").trim()||"プレイヤー2"];
+  saveStore();
+  $("home").classList.add("hidden");
+  const gv=$("gameView");gv.classList.remove("hidden");gv.dataset.theme=id;
+  $("resultOverlay").classList.remove("show");
+  const g=gameById[id];
+  $("gameNo").textContent=g.no+" ／ "+g.place+" ／ "+(mode==="cpu"?"CPU（"+DIFF_LABEL[diff]+"）":mode==="online"?(typeof onlineGameLabel==="function"?onlineGameLabel():"オンライン対戦"):"2人対戦");
+  $("gameTitle").textContent=g.title;
+  $("gameRule").innerHTML=g.rule;
+  window.scrollTo(0,0);sfx("tap");
+  startAmbient(id);
+  if(!store.seen[id]&&mode!=="online")renderTutorialIntro(id);
+  else INIT[id]();
+  if(mode==="online"){updateOnlineUI();pushNow()}
+}
+function goHome(){
+  clearTimers();currentGame=null;stopAmbient();
+  if(typeof rankMatch!=="undefined")rankMatch=false;
+  $("gameView").classList.add("hidden");$("home").classList.remove("hidden");
+  $("resultOverlay").classList.remove("show");
+  $("passOverlay").classList.remove("show");
+  $("tutOverlay").classList.remove("show");
+  $("cutin").classList.remove("show");
+  renderHome();window.scrollTo(0,0);
+  if(typeof online!=="undefined")updateOnlineUI();
+  if(typeof updateStampUI==="function")updateStampUI();
+}
+function rematch(){
+  $("resultOverlay").classList.remove("show");
+  if(mode==="online"&&online.active){online.forceNew=true;online.allowPick=true}
+  if(currentGame)openGame(currentGame,typeof rankMatch!=="undefined"&&rankMatch);
+}
+function closeResultHome(){$("resultOverlay").classList.remove("show");goHome()}
+function finishGame(winner,detail){
+  const g=gameById[currentGame],ns=names();
+  if(!resultRecorded){
+    resultRecorded=true;
+    if(winner===0)store.scores[currentGame].p1++;
+    else if(winner===1)store.scores[currentGame].p2++;
+    else store.scores[currentGame].draw++;
+    saveStore();
+    lastRankDelta=(typeof applyRank==="function")?applyRank(winner):null;
+  }
+  const t=totals(),s=store.scores[currentGame];
+  const title=winner===-1?"引き分け":ns[winner]+" の勝ち";
+  $("resultKicker").textContent="ブラフ番長・数字ブラフ";
+  $("resultTitle").textContent=title;
+  $("resultBadge").textContent=winner===-1?"互角の勝負":g.badge+" ― "+ns[winner];
+  $("resultA").textContent=s.p1;$("resultB").textContent=s.p2;
+  $("resultDetail").textContent=detail;
+  $("resultTotal").textContent=`通算 ${ns[0]} ${t.p1}勝 − ${t.p2}勝 ${ns[1]}${t.draw?"（分"+t.draw+"）":""}`;
+  const rankNote=lastRankDelta?` レート${lastRankDelta.delta>=0?"+":""}${lastRankDelta.delta}で${lastRankDelta.rating}（${lastRankDelta.rank}）`:"";
+  const oppRate=(lastRankDelta&&mode==="online"&&typeof online!=="undefined"&&online.active&&
+    online.ratings&&online.ratings[1-online.me]!=null)
+    ?"相手 "+ns[1-online.me]+"（レート"+online.ratings[1-online.me]+"）との対戦でした。":"";
+  $("resultRank").textContent=(lastRankDelta
+    ?(lastRankDelta.promoted?"昇格！「"+lastRankDelta.rank+"」になりました！ ":"")+
+     "レート "+(lastRankDelta.delta>=0?"+":"")+lastRankDelta.delta+" → "+lastRankDelta.rating+"（"+lastRankDelta.rank+"）"
+    :"")+(oppRate?(lastRankDelta?" ":"")+oppRate:"");
+  if(typeof updateStampUI==="function")updateStampUI();
+  if(lastRankDelta&&typeof loadLeaderboard==="function")later(()=>loadLeaderboard(),1200);
+  shareText=`ブラフ番長｜数字ブラフ：${title}。${detail}${rankNote} #ブラフ番長 https://kei719p.github.io/chisei-taisen-6/`;
+  $("xShareBtn").href="https://twitter.com/intent/tweet?text="+encodeURIComponent(shareText);
+  if(mode==="online"&&online.active&&online.handledResultSeq!==online.seq){
+    online.handledResultSeq=online.seq;
+    online.result={winner,detail,game:currentGame,seq:online.seq};
+    pushNow();
+  }
+  later(()=>{
+    $("resultOverlay").classList.add("show");
+    sfx(winner===-1?"good":"win");
+    if(winner!==-1)confetti();
+    if(lastRankDelta&&lastRankDelta.promoted){
+      later(()=>{cutin("昇格！",lastRankDelta.rank+" ・ レート "+lastRankDelta.rating,1300);confetti();sfx("win")},650);
+    }
+  },780);
+}
+function copyShare(){
+  const done=()=>toast("結果をコピーしました");
+  if(navigator.clipboard&&navigator.clipboard.writeText){
+    navigator.clipboard.writeText(shareText).then(done,()=>fallback());
+  }else fallback();
+  function fallback(){
+    const ta=document.createElement("textarea");ta.value=shareText;document.body.appendChild(ta);
+    ta.select();try{document.execCommand("copy");done()}catch(e){toast("コピーできませんでした")}
+    document.body.removeChild(ta);
+  }
+}
+const turnBanner=(p,text)=>`<div class="turnbanner t${p}"><span class="dot d${p+1}"></span>${esc(text)}</div>`;
+/* ---------- tutorial ---------- */
+function demoHTML(id){
+  return `<div class="demo-box"><div class="cap">触ってみよう</div>
+    <p class="center mono" style="font-size:20px;letter-spacing:.3em;margin:4px 0">秘密 4 2 7</p>
+    <div class="chiprow"><button class="chip" onclick="demoNumber(this,'472')">472 と推測</button>
+    <button class="chip" onclick="demoNumber(this,'123')">123 と推測</button>
+    <button class="chip" onclick="demoLie()">嘘の回答って？</button></div>
+    <p class="small muted center" id="demoMsg">推測してみると、ヒットとブローが返ります。</p></div>`;
+}
+function tutStepsHTML(g){
+  return `<div class="tut-steps">${g.tut.map((s,i)=>
+    `<div class="tut-step"><span class="n">${i+1}</span><span>${esc(s)}</span></div>`).join("")}</div>`;
+}
+function renderTutorialIntro(id){
+  const g=gameById[id];
+  $("gameBody").innerHTML=`<div class="panel pop">
+    <p class="center" style="margin:2px 0 0"><span class="qcat">${esc(g.place)}</span></p>
+    <h3 class="serif center" style="font-size:26px;margin:6px 0 2px">${esc(g.title)} のあそびかた</h3>
+    ${tutStepsHTML(g)}${demoHTML(id)}
+    <div class="btnrow"><button class="btn gold" onclick="startFromTutorial('${id}')">はじめる</button></div>
+  </div>`;
+  demoInit(id);
+}
+function startFromTutorial(id){
+  store.seen[id]=true;saveStore();sfx("good");
+  INIT[id]();
+}
+function showTutorial(){
+  const g=gameById[currentGame||"number"];
+  $("tutKicker").textContent=g.no+" ・ "+g.place;
+  $("tutTitle").textContent=g.title+" のあそびかた";
+  $("tutBody").innerHTML=tutStepsHTML(g)+demoHTML("number");
+  $("tutOverlay").classList.add("show");sfx("tap");
+  demoInit("number");
+}
+$("tutClose").addEventListener("click",()=>{$("tutOverlay").classList.remove("show");sfx("tap")});
+function demoInit(id){}
+function demoLie(){
+  sfx("heart");flashVignette(700);
+  $("demoMsg").innerHTML="回答する側は<b>1回だけ</b>、本当と違うヒット／ブローを答えられます。候補が急に合わなくなったら、どこかで嘘をつかれた合図。";
+}
+function demoNumber(btn,guess){
+  const hb=hitBlow("427",guess);
+  sfx("good");
+  $("demoMsg").innerHTML=`「${guess}」→ <b>${hb.hit}ヒット ${hb.blow}ブロー</b>。`+
+    (guess==="472"?"4は位置も合ってヒット、7と2は数字だけ合ってブロー。":"2だけ数字が合っています。");
+}
+</script>
+<script>
+"use strict";
+/* ================= online versus (Supabase REST polling) ================= */
+const SB_URL="https://iqnvjlptctwbchwkuuoa.supabase.co";
+const SB_KEY="sb_publishable_URcUcgwWnkMOkBTqwcbUhQ_TTQjNcYT";
+const SB_TABLE="chisei6_rooms";
+const ONLINE_SQL="-- ブラフ番長 オンライン対戦用セットアップ\n-- Supabase ダッシュボード > SQL Editor に貼って実行してください（1回だけ）。\n-- ゲーム側は REST API のポーリングで同期するので、Realtime の有効化は不要です。\n--\n-- 方式: テーブル自体は anon から直接読めません。部屋へのアクセスは\n-- 下の関数（RPC）経由のみで、参加時に発行されるプレイヤートークンが\n-- 無いと部屋の読み書きはできません。ルームコードだけでは\n-- 対戦中の部屋を覗いたり書き換えたりはできません。\n\ncreate table if not exists public.chisei6_rooms (\n  code        text primary key,\n  state       jsonb not null default '{}'::jsonb,\n  version     bigint not null default 1,\n  host_name   text,\n  guest_name  text,\n  host_token  uuid,\n  guest_token uuid,\n  host_seen   timestamptz,\n  guest_seen  timestamptz,\n  created_at  timestamptz not null default now(),\n  updated_at  timestamptz not null default now()\n);\n\nalter table public.chisei6_rooms enable row level security;\nrevoke all on public.chisei6_rooms from anon, authenticated;\n\ncreate or replace function public.chisei6_ping()\nreturns jsonb language sql security definer set search_path = public\nas $$ select jsonb_build_object('ok', true) $$;\n\ncreate or replace function public.chisei6_create_room(p_code text, p_name text, p_state jsonb)\nreturns jsonb language plpgsql security definer set search_path = public\nas $$\ndeclare\n  v_token uuid := gen_random_uuid();\n  v_row public.chisei6_rooms;\nbegin\n  insert into public.chisei6_rooms (code, state, version, host_name, host_token, host_seen)\n  values (p_code, p_state, 1, p_name, v_token, now())\n  on conflict (code) do nothing\n  returning * into v_row;\n  if v_row.code is null then\n    return jsonb_build_object('error', 'exists');\n  end if;\n  return jsonb_build_object('code', p_code, 'version', 1, 'me', 0, 'token', v_token,\n    'host_seen', v_row.host_seen, 'guest_seen', null);\nend $$;\n\ncreate or replace function public.chisei6_join_room(p_code text, p_name text)\nreturns jsonb language plpgsql security definer set search_path = public\nas $$\ndeclare\n  v_row public.chisei6_rooms;\n  v_me int;\n  v_token uuid := gen_random_uuid();\nbegin\n  select * into v_row from public.chisei6_rooms where code = p_code for update;\n  if not found then\n    return jsonb_build_object('error', 'not_found');\n  end if;\n  if v_row.state -> 'leftBy' = '0'::jsonb then\n    return jsonb_build_object('error', 'host_left');\n  end if;\n  if v_row.host_name = p_name\n     and (v_row.host_seen is null or v_row.host_seen < now() - interval '15 seconds') then\n    v_me := 0;  -- host reconnecting\n  elsif v_row.guest_name is null\n     or v_row.state -> 'leftBy' = '1'::jsonb\n     or v_row.guest_name = p_name\n     or v_row.guest_seen is null\n     or v_row.guest_seen < now() - interval '45 seconds' then\n    v_me := 1;\n  else\n    return jsonb_build_object('error', 'full');\n  end if;\n  if v_me = 0 then\n    update public.chisei6_rooms\n       set host_name = p_name, host_token = v_token, host_seen = now(),\n           state = jsonb_set(state, '{leftBy}', 'null'::jsonb)\n     where code = p_code returning * into v_row;\n  else\n    update public.chisei6_rooms\n       set guest_name = p_name, guest_token = v_token, guest_seen = now(),\n           state = case when state -> 'leftBy' = '1'::jsonb\n                        then jsonb_set(state, '{leftBy}', 'null'::jsonb)\n                        else state end\n     where code = p_code returning * into v_row;\n  end if;\n  return jsonb_build_object('code', p_code, 'version', v_row.version, 'me', v_me,\n    'token', v_token, 'state', v_row.state,\n    'host_name', v_row.host_name, 'guest_name', v_row.guest_name,\n    'host_seen', v_row.host_seen, 'guest_seen', v_row.guest_seen);\nend $$;\n\ncreate or replace function public.chisei6_get_room(p_code text, p_token uuid)\nreturns jsonb language plpgsql security definer set search_path = public\nas $$\ndeclare\n  v_row public.chisei6_rooms;\nbegin\n  select * into v_row from public.chisei6_rooms where code = p_code;\n  if not found then\n    return jsonb_build_object('error', 'not_found');\n  end if;\n  if p_token is null or (v_row.host_token is distinct from p_token\n                         and v_row.guest_token is distinct from p_token) then\n    return jsonb_build_object('error', 'forbidden');\n  end if;\n  return jsonb_build_object('code', p_code, 'version', v_row.version,\n    'me', case when v_row.host_token = p_token then 0 else 1 end,\n    'state', v_row.state,\n    'host_name', v_row.host_name, 'guest_name', v_row.guest_name,\n    'host_seen', v_row.host_seen, 'guest_seen', v_row.guest_seen);\nend $$;\n\ncreate or replace function public.chisei6_push_room(\n  p_code text, p_token uuid, p_version bigint, p_state jsonb)\nreturns jsonb language plpgsql security definer set search_path = public\nas $$\ndeclare\n  v_version bigint;\nbegin\n  update public.chisei6_rooms\n     set state = p_state, version = version + 1, updated_at = now(),\n         host_seen  = case when host_token  = p_token then now() else host_seen  end,\n         guest_seen = case when guest_token = p_token then now() else guest_seen end\n   where code = p_code and version = p_version\n     and (host_token = p_token or guest_token = p_token)\n  returning version into v_version;\n  if v_version is null then\n    return jsonb_build_object('error', 'conflict');\n  end if;\n  return jsonb_build_object('version', v_version);\nend $$;\n\ncreate or replace function public.chisei6_heartbeat(p_code text, p_token uuid)\nreturns jsonb language plpgsql security definer set search_path = public\nas $$\nbegin\n  update public.chisei6_rooms\n     set host_seen  = case when host_token  = p_token then now() else host_seen  end,\n         guest_seen = case when guest_token = p_token then now() else guest_seen end\n   where code = p_code and (host_token = p_token or guest_token = p_token);\n  if not found then\n    return jsonb_build_object('error', 'forbidden');\n  end if;\n  return jsonb_build_object('ok', true);\nend $$;\n\ngrant execute on function public.chisei6_ping() to anon;\ngrant execute on function public.chisei6_create_room(text, text, jsonb) to anon;\ngrant execute on function public.chisei6_join_room(text, text) to anon;\ngrant execute on function public.chisei6_get_room(text, uuid) to anon;\ngrant execute on function public.chisei6_push_room(text, uuid, bigint, jsonb) to anon;\ngrant execute on function public.chisei6_heartbeat(text, uuid) to anon;\n\n-- 注意: 秘密の数字は相手の画面には表示されませんが、\n-- 対戦相手の端末には同期データとして届く簡易方式です。\n-- 個人情報や本当に秘密にしたい情報は入れないでください。\n-- 古い部屋を掃除したい場合は、たまに次を実行してください:\n-- delete from public.chisei6_rooms where updated_at < now() - interval '30 days';";
+var online={active:false,code:null,me:0,token:null,version:0,names:[null,null],sharedGame:null,seq:0,
+  result:null,handledResultSeq:null,leftBy:null,lastHash:"",pushing:false,pendingPush:false,
+  connected:true,tableReady:null,seenAt:[0,0],pollTimer:null,heartTimer:null,watchTimer:null,
+  following:false,allowPick:false,forceNew:false,wasDisconnected:false,checking:false,
+  ratings:[null,null],rankRoom:false,stamps:[],seenStamps:{},pendingStamp:null,
+  stampCoolUntil:0,stampSig:""};
+function myRating(){return (typeof ensureRank==="function")?ensureRank().rating:1000}
+function validRating(v){return (typeof v==="number"&&isFinite(v))?Math.round(v):null}
+function oppLabel(){
+  const opp=online.names[1-online.me]||"相手";
+  const r=online.ratings?online.ratings[1-online.me]:null;
+  if(r==null)return opp;
+  const tier=(typeof rankOf==="function")?rankOf(r).cur.name:"";
+  return opp+"（レート"+r+(tier?"・"+tier:"")+"）";
+}
+function onlineGameLabel(){
+  return online.rankRoom?("ランクマッチ vs "+oppLabel()):("オンライン（部屋 "+online.code+"）");
+}
+function isOnline(){return mode==="online"&&online.active}
+function myName(){return ($("name1").value||"").trim()||"プレイヤー1"}
+function getGameState(id){
+  return id==="number"&&typeof num!=="undefined"?num:null;
+}
+function setGameState(id,obj){
+  if(id==="number")num=obj;
+}
+/* fields that must stay on this device only (typing, selections, secrets-in-progress) */
+const LOCAL_FIELDS={number:["entry","thinkLog"]};
+const LOCAL_DEFAULTS={number:{entry:"",thinkLog:[]}};
+function stripState(id,obj){
+  if(!obj)return null;
+  const c=JSON.parse(JSON.stringify(obj));
+  const d=LOCAL_DEFAULTS[id]||{};
+  Object.keys(d).forEach(k=>{c[k]=Array.isArray(d[k])?[]:d[k]});
+  return c;
+}
+function preserveLocal(id,remote){
+  const cur=getGameState(id);
+  if(cur)(LOCAL_FIELDS[id]||[]).forEach(k=>{if(k in cur)remote[k]=cur[k]});
+  return remote;
+}
+function onlineSnapshot(){
+  return {game:online.sharedGame,seq:online.seq,names:online.names,
+    state:online.sharedGame?stripState(online.sharedGame,getGameState(online.sharedGame)):null,
+    result:online.result,leftBy:online.leftBy,
+    stamps:online.stamps||[],ratings:online.ratings||[null,null],
+    rankRoom:!!online.rankRoom};
+}
+function waitHTML(title,sub){
+  const opp=online.names[1-online.me]||"相手";
+  return `<div class="online-wait"><div class="wait-dots"><i></i><i></i><i></i></div>
+    <div class="wait-title">${esc(title||(opp+" の手番を待っています"))}</div>
+    <div class="small muted">${esc(sub||"相手が動くと自動で進みます。この画面のまま待ってね。")}</div></div>`;
+}
+async function sbFetch(path,opts){
+  opts=opts||{};
+  const headers=Object.assign({apikey:SB_KEY,Authorization:"Bearer "+SB_KEY,
+    "Content-Type":"application/json"},opts.headers||{});
+  try{
+    const res=await fetch(SB_URL+"/rest/v1/"+path,Object.assign({},opts,{headers}));
+    const text=await res.text();
+    let data=null;try{data=text?JSON.parse(text):null}catch(e){}
+    return {ok:res.ok,status:res.status,data};
+  }catch(e){return {ok:false,status:0,data:null,network:true}}
+}
+function tableMissing(r){
+  return r.status===404||(r.data&&["PGRST205","PGRST202","42P01","42883"].includes(r.data.code));
+}
+async function sbRpc(fn,args){
+  return sbFetch("rpc/"+fn,{method:"POST",body:JSON.stringify(args||{})});
+}
+/* Remote state is opponent-controlled: neutralize every string before it can
+   reach innerHTML, and drop non-finite numbers / unexpected types. */
+function sanitizeRemote(v,depth){
+  depth=depth||0;
+  if(depth>12)return null;
+  if(typeof v==="string")
+    return v.replace(/</g,"&lt;").replace(/>/g,"&gt;")
+            .replace(/"/g,"&quot;").replace(/'/g,"&#39;");
+  if(typeof v==="number")return isFinite(v)?v:0;
+  if(typeof v==="boolean"||v===null)return v;
+  if(Array.isArray(v))return v.slice(0,500).map(x=>sanitizeRemote(x,depth+1));
+  if(typeof v==="object"){
+    const o={};
+    Object.keys(v).slice(0,200).forEach(k=>{
+      if(k==="__proto__"||k==="constructor"||k==="prototype")return;
+      o[k]=sanitizeRemote(v[k],depth+1);
+    });
+    return o;
+  }
+  return null;
+}
+async function checkOnlineTable(force){
+  if(online.tableReady!==null&&!force)return online.tableReady;
+  if(online.checking&&online.checkPromise)return online.checkPromise;
+  online.checking=true;
+  online.checkPromise=(async()=>{
+    const r=await sbRpc("chisei6_ping",{});
+    online.checking=false;online.checkPromise=null;
+    return r;
+  })();
+  const r=await online.checkPromise;
+  if(r.ok){online.tableReady=true}
+  else if(tableMissing(r)){online.tableReady=false}
+  else if(r.network){online.tableReady=null}
+  updateOnlineUI();
+  return online.tableReady;
+}
+function genRoomCode(){
+  const chars="ABCDEFGHJKMNPQRSTUVWXYZ23456789";
+  let s="";for(let i=0;i<6;i++)s+=chars[rnd(chars.length)];
+  return s;
+}
+async function createRoom(){
+  if(online.active)return;
+  sfx("tap");
+  const ready=await checkOnlineTable(true);
+  if(ready===false){toast("オンライン対戦の準備（SQL）がまだです。下の手順を見てね");updateOnlineUI();return}
+  if(ready===null){toast("接続できませんでした。通信環境を確認してね");return}
+  online.names=[myName(),null];online.sharedGame=null;online.seq=0;
+  online.result=null;online.leftBy=null;online.me=0;
+  online.ratings=[myRating(),null];online.rankRoom=false;rankMatch=false;
+  online.stamps=[];online.seenStamps={};online.pendingStamp=null;
+  for(let attempt=0;attempt<6;attempt++){
+    const code=genRoomCode();
+    const r=await sbRpc("chisei6_create_room",
+      {p_code:code,p_name:myName(),p_state:onlineSnapshot()});
+    if(r.ok&&r.data&&!r.data.error){
+      online.code=code;online.active=true;online.version=r.data.version||1;
+      online.token=r.data.token;
+      online.seenAt=[Date.now(),0];
+      online.lastHash=JSON.stringify(onlineSnapshot());
+      startOnlineLoops();updateOnlineUI();renderHome();
+      toast("部屋を作りました。コード "+code+" を相手に伝えてね");
+      sfx("good");return;
+    }
+    if(tableMissing(r)){online.tableReady=false;updateOnlineUI();return}
+    if(!(r.data&&r.data.error==="exists")){
+      toast("部屋を作れませんでした（"+r.status+"）");return;
+    }
+  }
+  toast("部屋を作れませんでした。もう一度試してね");
+}
+async function joinRoom(codeArg){
+  if(online.active)return;
+  const code=String(codeArg||$("roomCodeInput").value||"").trim().toUpperCase();
+  if(code.length<4){toast("ルームコードを入力してね");return}
+  sfx("tap");
+  const ready=await checkOnlineTable(true);
+  if(ready===false){toast("オンライン対戦の準備（SQL）がまだです。下の手順を見てね");updateOnlineUI();return}
+  if(ready===null){toast("接続できませんでした。通信環境を確認してね");return}
+  const r=await sbRpc("chisei6_join_room",{p_code:code,p_name:myName()});
+  if(tableMissing(r)){online.tableReady=false;updateOnlineUI();return}
+  if(!r.ok||!r.data){toast("部屋を確認できませんでした（"+r.status+"）");return}
+  if(r.data.error==="not_found"){toast("そのコードの部屋が見つかりません");return}
+  if(r.data.error==="host_left"){toast("ホストが退出した部屋です。新しく部屋を作ってね");return}
+  if(r.data.error==="full"){toast("その部屋は満員です（2人対戦中）");return}
+  if(r.data.error){toast("参加できませんでした");return}
+  online.stamps=[];online.seenStamps={};online.pendingStamp=null;online.rankRoom=false;rankMatch=false;
+  online.ratings=[null,null];
+  online.me=r.data.me;online.code=code;online.active=true;
+  online.token=r.data.token;
+  online.seenAt=[r.data.host_seen?Date.parse(r.data.host_seen):0,
+                 r.data.guest_seen?Date.parse(r.data.guest_seen):0];
+  applyRow(r.data,true,true);
+  online.names[online.me]=myName();
+  online.ratings[online.me]=myRating();
+  if(online.leftBy===online.me)online.leftBy=null;
+  online.seenAt[online.me]=Date.now();
+  startOnlineLoops();updateOnlineUI();renderHome();
+  pushNow();
+  toast(online.me===0?"部屋に戻りました":"部屋に参加しました。ホストがはじめるのを待ってね");
+  sfx("good");
+}
+async function leaveRoom(silent){
+  if(!online.active){updateOnlineUI();return}
+  online.leftBy=online.me;
+  try{await pushNow(true)}catch(e){}
+  stopOnlineLoops();
+  online.active=false;online.code=null;online.token=null;online.sharedGame=null;online.result=null;
+  online.leftBy=null;online.names=[null,null];online.lastHash="";
+  online.ratings=[null,null];online.rankRoom=false;online.stamps=[];
+  online.seenStamps={};online.pendingStamp=null;rankMatch=false;
+  if(!$("gameView").classList.contains("hidden"))goHome();
+  updateOnlineUI();renderHome();updateStampUI();
+  if(!silent)toast("部屋を出ました");
+}
+function startOnlineLoops(){
+  stopOnlineLoops();
+  online.pollTimer=setInterval(pollRoom,1400);
+  online.heartTimer=setInterval(heartbeat,5000);
+  online.watchTimer=setInterval(()=>{pushNow()},600);
+  heartbeat();
+}
+function stopOnlineLoops(){
+  [online.pollTimer,online.heartTimer,online.watchTimer].forEach(t=>{if(t)clearInterval(t)});
+  online.pollTimer=online.heartTimer=online.watchTimer=null;
+}
+async function heartbeat(){
+  if(!online.active)return;
+  const r=await sbRpc("chisei6_heartbeat",{p_code:online.code,p_token:online.token});
+  if(r.ok&&r.data&&!r.data.error){online.seenAt[online.me]=Date.now();setConnected(true)}
+  else setConnected(false);
+  updateOnlineUI();
+}
+function setConnected(ok){
+  if(ok&&online.wasDisconnected&&online.active)toast("再接続しました");
+  online.wasDisconnected=!ok;
+  online.connected=ok;
+}
+async function pollRoom(){
+  if(!online.active)return;
+  const r=await sbRpc("chisei6_get_room",{p_code:online.code,p_token:online.token});
+  if(!r.ok||!r.data||r.data.error){setConnected(false);updateOnlineUI();return}
+  setConnected(true);
+  const row=r.data;
+  online.seenAt=[row.host_seen?Date.parse(row.host_seen):0,
+                 row.guest_seen?Date.parse(row.guest_seen):0];
+  if(row.version>online.version)applyRow(row,false);
+  else updateOnlineUI();
+}
+async function pushNow(force){
+  if(!online.active)return;
+  if(online.pushing){online.pendingPush=true;return}
+  const snap=onlineSnapshot(),hash=JSON.stringify(snap);
+  if(!force&&hash===online.lastHash)return;
+  online.pushing=true;
+  const r=await sbRpc("chisei6_push_room",
+    {p_code:online.code,p_token:online.token,p_version:online.version,p_state:snap});
+  online.pushing=false;
+  if(r.ok&&r.data&&!r.data.error){
+    online.version=r.data.version;online.lastHash=hash;setConnected(true);
+    if(online.pendingStamp&&snap.stamps.some(x=>x.id===online.pendingStamp.id))
+      online.pendingStamp=null;
+    online.seenAt[online.me]=Date.now();
+  }else if(r.ok&&r.data&&r.data.error==="conflict"){
+    const g=await sbRpc("chisei6_get_room",{p_code:online.code,p_token:online.token});
+    if(g.ok&&g.data&&!g.data.error){
+      online.seenAt=[g.data.host_seen?Date.parse(g.data.host_seen):0,
+                     g.data.guest_seen?Date.parse(g.data.guest_seen):0];
+      applyRow(g.data,true);toast("相手の手と重なったので同期し直しました");
+    }
+  }else setConnected(false);
+  updateOnlineUI();
+  if(online.pendingPush){online.pendingPush=false;pushNow()}
+}
+function applyRow(row,force,silentStamps){
+  const s=sanitizeRemote(row.state||{});
+  /* 旧バージョンの相手が別のゲームを選んでいたら、数字ブラフ開始まで待つ */
+  if(s.game&&s.game!=="number"){
+    if(online.foreignWarned!==s.seq){
+      online.foreignWarned=s.seq;
+      toast("相手は旧バージョンで別のゲームを選んでいます。数字ブラフで始めてもらってね");
+    }
+    s.game=null;s.state=null;s.result=null;
+  }
+  const prevGame=online.sharedGame,prevSeq=online.seq,prevLeft=online.leftBy;
+  online.version=row.version;
+  /* 相手の古いスナップショット（ゲーム開始前など）で進行中の対戦を巻き戻さない */
+  const regress=(typeof s.seq==="number"&&s.seq<online.seq)||
+    (!s.game&&!!online.sharedGame&&s.seq===online.seq);
+  online.names=s.names||[sanitizeRemote(row.host_name||null),
+                         sanitizeRemote(row.guest_name||null)];
+  if(online.active)online.names[online.me]=myName();
+  const rr=Array.isArray(s.ratings)?s.ratings:[null,null];
+  online.ratings=[validRating(rr[0]),validRating(rr[1])];
+  if(online.active)online.ratings[online.me]=myRating();
+  if(s.rankRoom)online.rankRoom=true;
+  if(online.rankRoom)rankMatch=true;
+  /* スタンプの取り込み（自分の送信中スタンプは相手の更新で消えないよう守る） */
+  const rawStamps=normalizeStamps(s.stamps);
+  let stamps=rawStamps.slice();
+  if(online.pendingStamp&&Date.now()-online.pendingStamp.at<15000&&
+     !stamps.some(x=>x.id===online.pendingStamp.id))
+    stamps=stamps.concat([online.pendingStamp]).slice(-8);
+  stamps.forEach(st=>{
+    if(!online.seenStamps[st.id]){
+      online.seenStamps[st.id]=1;
+      if(st.from!==online.me&&!silentStamps)showStampPop(st,false);
+    }
+  });
+  if(Object.keys(online.seenStamps).length>200){
+    online.seenStamps={};stamps.forEach(st=>{online.seenStamps[st.id]=1});
+  }
+  online.stamps=stamps;
+  if(!regress){
+    online.sharedGame=s.game||null;
+    online.seq=s.seq||0;
+    online.result=s.result||null;
+    if(s.game&&s.state)
+      setGameState(s.game,preserveLocal(s.game,JSON.parse(JSON.stringify(s.state))));
+  }
+  online.leftBy=(s.leftBy===0||s.leftBy===1)?s.leftBy:null;
+  online.lastHash=JSON.stringify({game:s.game||null,seq:s.seq||0,
+    names:s.names||online.names,state:s.state||null,result:s.result||null,
+    leftBy:online.leftBy,stamps:rawStamps,
+    ratings:[validRating(rr[0]),validRating(rr[1])],rankRoom:!!s.rankRoom});
+  const gameChanged=!regress&&s.game&&(s.game!==prevGame||online.seq!==prevSeq);
+  if(gameChanged)enterSharedGame(s.game);
+  else if(!regress&&s.game&&currentGame===s.game&&!$("gameView").classList.contains("hidden"))
+    renderCurrentGame();
+  if(online.leftBy!==null&&online.leftBy!==online.me&&prevLeft!==online.leftBy)
+    toast((online.names[online.leftBy]||"相手")+" が部屋を出ました");
+  if(!regress&&online.result&&online.result.seq===online.seq&&
+     online.handledResultSeq!==online.seq){
+    online.handledResultSeq=online.seq;
+    if(currentGame!==s.game&&s.game)enterSharedGame(s.game);
+    finishGame(online.result.winner,online.result.detail);
+  }
+  updateOnlineUI();renderHome();updateStampUI();
+}
+function enterSharedGame(id){
+  id="number";
+  currentGame=id;resultRecorded=false;lastRankDelta=null;
+  $("home").classList.add("hidden");
+  const gv=$("gameView");gv.classList.remove("hidden");gv.dataset.theme=id;
+  $("resultOverlay").classList.remove("show");
+  $("passOverlay").classList.remove("show");
+  const g=gameById[id];
+  if(online.rankRoom)rankMatch=true;
+  $("gameNo").textContent=g.no+" ／ "+g.place+" ／ "+onlineGameLabel();
+  $("gameTitle").textContent=g.title;
+  $("gameRule").innerHTML=g.rule;
+  window.scrollTo(0,0);
+  startAmbient(id);
+  renderCurrentGame();
+  updateOnlineUI();
+}
+function renderCurrentGame(){
+  if(!num){
+    $("gameBody").innerHTML=`<div class="panel">${waitHTML("対戦の準備中です","始まるまで少し待ってね。")}</div>`;
+    return;
+  }
+  if(num.phase==="done")renderNumberDone();else renderNumber();
+}
+function oppPresence(){
+  if(!online.active)return{label:"未接続",cls:"off"};
+  if(!online.names[1-online.me])return{label:"相手の参加待ち",cls:"wait"};
+  if(online.leftBy===1-online.me)return{label:"相手が退出しました",cls:"off"};
+  const seen=online.seenAt[1-online.me]||0;
+  const ago=seen?Math.round((Date.now()-seen)/1000):999;
+  if(!online.connected)return{label:"再接続中…",cls:"wait"};
+  if(ago<=12)return{label:"相手オンライン",cls:"on"};
+  return{label:"相手が離脱中（"+ago+"秒前）",cls:"off"};
+}
+function updateOnlineUI(){
+  const panel=$("onlinePanel");if(!panel)return;
+  panel.classList.toggle("hidden",mode!=="online");
+  $("onlineMyName").textContent=myName();
+  const setup=$("onlineSetup");
+  setup.classList.toggle("hidden",!(mode==="online"&&online.tableReady===false));
+  if(online.tableReady===false)$("onlineSql").value=ONLINE_SQL;
+  $("onlineLobby").classList.toggle("hidden",online.active);
+  $("onlineRoom").classList.toggle("hidden",!online.active);
+  const pres=oppPresence();
+  const status=$("onlineStatus");
+  if(!online.active){
+    status.textContent=online.tableReady===false?"準備中（SQL未実行）":
+      online.tableReady===null?"接続確認中…":"未接続";
+    status.className="online-status "+(online.tableReady===false?"off":"wait");
+  }else{
+    status.textContent=(online.connected?"接続中":"再接続中…")+" ・ "+pres.label;
+    status.className="online-status "+pres.cls;
+    $("roomCodeBig").textContent=online.code;
+    const ns=names();
+    $("onlinePlayers").innerHTML=[0,1].map(p=>{
+      const seen=online.seenAt[p]||0;
+      const on=p===online.me||(seen>0&&Date.now()-seen<=12000);
+      const label=p===0?ns[0]:(online.names[1]||"参加待ち…");
+      const rate=online.ratings&&online.ratings[p]!=null?"・レート"+online.ratings[p]:"";
+      return `<span class="player-chip"><span class="presence ${label==="参加待ち…"?"wait":on?"on":"off"}"></span>${esc(label)}${rate}${p===0?"（ホスト）":""}${p===online.me?"・あなた":""}</span>`;
+    }).join("");
+    $("onlineRoomHint").textContent=online.me===0
+      ?(online.names[1]?"「数字ブラフをはじめる」を押すと、相手の画面も自動で始まります。":"コードを相手に伝えて参加してもらってね。先にはじめて待つこともできます。")
+      :"ホストがはじめると自動で始まります。";
+  }
+  const startBtn=$("onlineStartBtn");
+  if(startBtn){
+    startBtn.disabled=online.me!==0;
+    startBtn.textContent=online.me===0?"数字ブラフをはじめる":"ホストの開始待ち";
+  }
+  const bar=$("onlineBar");
+  bar.classList.toggle("hidden",!(mode==="online"&&online.active));
+  if(online.active)
+    $("onlineBarText").innerHTML=(online.rankRoom
+      ?`ランクマッチ vs <b>${esc(oppLabel())}</b>`
+      :`部屋 <b class="mono">${esc(online.code)}</b> ・ 相手 <b>${esc(oppLabel())}</b>`)+
+      ` ・ ${esc(pres.label)}`;
+  updateStampUI();
+}
+
+/* ================= stamps (preset only) ================= */
+const STAMPS=["よろしく！","ナイス！","うまい！","すごい！","悔しい…","もう1回！","ありがとう！","集中…"];
+const STAMP_COOLDOWN_MS=2500;
+function normalizeStamps(v){
+  if(!Array.isArray(v))return[];
+  return v.filter(st=>st&&typeof st==="object"&&
+      (st.from===0||st.from===1)&&
+      typeof st.kind==="number"&&st.kind>=0&&st.kind<STAMPS.length&&
+      (typeof st.id==="string"||typeof st.id==="number"))
+    .map(st=>({id:String(st.id).slice(0,40),from:st.from,
+      kind:Math.floor(st.kind),at:typeof st.at==="number"?st.at:0}))
+    .slice(-8);
+}
+function stampChipsHTML(){
+  const cooling=Date.now()<online.stampCoolUntil;
+  return STAMPS.map((t,i)=>
+    `<button class="stamp-chip" ${cooling?"disabled":""} onclick="sendStamp(${i})">${esc(t)}</button>`).join("");
+}
+function updateStampUI(){
+  const dock=$("stampDock");if(!dock)return;
+  const inRoom=mode==="online"&&online.active&&!!online.names[1-online.me];
+  const cooling=Date.now()<online.stampCoolUntil;
+  const sig=(inRoom?"1":"0")+(cooling?"c":"")+(online.names[1-online.me]||"");
+  dock.classList.toggle("hidden",!inRoom);
+  document.documentElement.classList.toggle("stamp-on",inRoom);
+  if(sig===online.stampSig)return;
+  online.stampSig=sig;
+  if(inRoom)$("stampChips").innerHTML=stampChipsHTML();
+  const rs=$("resultStamps");
+  if(rs){
+    rs.classList.toggle("hidden",!inRoom);
+    rs.innerHTML=inRoom?`<div class="stamp-label">スタンプを送る</div>
+      <div class="stamp-chips">${stampChipsHTML()}</div>`:"";
+  }
+}
+function showStampPop(st,mine){
+  const box=$("stampPops");if(!box)return;
+  while(box.children.length>=3)box.removeChild(box.firstChild);
+  const el=document.createElement("div");
+  el.className="stamp-pop"+(mine?" mine":"");
+  const who=mine?"あなた":(online.names[st.from]||"相手");
+  el.innerHTML=`<div class="who">${esc(who)}</div><div class="txt">${esc(STAMPS[st.kind]||"")}</div>`;
+  box.appendChild(el);
+  if(!mine)sfx("flip");
+  setTimeout(()=>{el.classList.add("out");setTimeout(()=>el.remove(),320)},2600);
+}
+function sendStamp(kind){
+  if(mode!=="online"||!online.active||!online.names[1-online.me])return;
+  if(kind<0||kind>=STAMPS.length)return;
+  const now=Date.now();
+  if(now<online.stampCoolUntil){toast("スタンプは少し待ってから送ってね");return}
+  online.stampCoolUntil=now+STAMP_COOLDOWN_MS;
+  const st={id:now.toString(36)+"-"+online.me+"-"+Math.random().toString(36).slice(2,7),
+    from:online.me,kind:kind,at:now};
+  online.seenStamps[st.id]=1;
+  online.pendingStamp=st;
+  online.stamps=(online.stamps||[]).concat([st]).slice(-8);
+  showStampPop(st,true);sfx("tap");
+  online.stampSig="";updateStampUI();
+  setTimeout(()=>{online.stampSig="";updateStampUI()},STAMP_COOLDOWN_MS+30);
+  pushNow(true);
+}
+function copyText(text,msg){
+  const done=()=>toast(msg||"コピーしました");
+  if(navigator.clipboard&&navigator.clipboard.writeText)
+    navigator.clipboard.writeText(text).then(done,()=>fallbackCopy(text,done));
+  else fallbackCopy(text,done);
+}
+function fallbackCopy(text,done){
+  const ta=document.createElement("textarea");ta.value=text;document.body.appendChild(ta);
+  ta.select();try{document.execCommand("copy");done()}catch(e){toast("コピーできませんでした")}
+  document.body.removeChild(ta);
+}
+function copyRoomCode(){if(online.code)copyText(online.code,"ルームコードをコピーしました")}
+function copyOnlineSql(){copyText(ONLINE_SQL,"SQLをコピーしました")}
+function copyItchText(){
+  copyText("ブラフ番長｜数字ブラフ\nウソを見抜け、番長になれ。\n\n"+
+  "お互いの3桁の秘密数字を当て合う、2人対戦の読み合いゲーム。推測するとヒット（位置も合う）とブロー（数字だけ合う）が返ってくる。ただし回答する側は1回だけ嘘をつける。その1回の嘘を、候補の推移から見抜けるか。\n\n"+
+  "・ランクマッチ: 待機列でレートが近い相手と自動マッチ。レートを上げて最高ランク「番長」へ。連勝ボーナス・全体ランキング対応\n"+
+  "・オンライン対戦: 部屋を作って6文字ルームコードを相手に伝えるだけ。定型スタンプ8種で気持ちも送れます\n"+
+  "・1台2人対戦: スマホ1台を2人で囲んで。秘密の場面は受け渡し画面（2回押し）で隠れます\n"+
+  "・CPU対戦: 強さ3段階。CPUも嘘をついてきます\n\n"+
+  "スマホ・PCどちらでもブラウザでそのまま遊べます。インストール不要、無料。",
+  "itch.io用説明文をコピーしました");
+}
+$("name1").addEventListener("input",()=>{
+  if(online.active){online.names[online.me]=myName();updateOnlineUI()}
+});
+document.addEventListener("visibilitychange",()=>{
+  if(!document.hidden&&online.active){heartbeat();pollRoom()}
+});
+/* invite link support: #room=CODE (or ?room=CODE) prefills the join box */
+(function(){
+  try{
+    const fromHash=new URLSearchParams(location.hash.slice(1)).get("room");
+    const fromQuery=new URLSearchParams(location.search).get("room");
+    const code=(fromHash||fromQuery||"").trim().toUpperCase();
+    if(code){setMode("online");$("roomCodeInput").value=code;
+      toast("ルームコード "+code+" を入力しました。ニックネームを確認して参加してね")}
+  }catch(e){}
+})();
+</script>
+<script>
+"use strict";
+/* ================= 数字ブラフ ================= */
+let num=null;
+function initNumber(){
+  num={phase:"setup",setupTurn:0,secrets:[null,null],entry:"",turn:0,
+    history:[[],[]],lieLeft:[1,1],pendingGuess:null,finalChance:false,over:false,thinkLog:[]};
+  if(mode==="cpu")num.secrets[1]=randomSecret();
+  renderNumber();
+}
+function randomSecret(){return shuffle([0,1,2,3,4,5,6,7,8,9]).slice(0,3).join("")}
+function hitBlow(secret,guess){
+  let hit=0,blow=0;
+  for(let i=0;i<3;i++){
+    if(guess[i]===secret[i])hit++;
+    else if(secret.indexOf(guess[i])>=0)blow++;
+  }
+  return{hit,blow};
+}
+function candidatesFor(history,allowMismatch){
+  const cands=[];
+  for(let a=0;a<=9;a++)for(let b=0;b<=9;b++)for(let c=0;c<=9;c++){
+    if(a===b||b===c||a===c)continue;
+    const cand=""+a+b+c;let mismatch=0;
+    for(const h of history){
+      const hb=hitBlow(cand,h.guess);
+      if(hb.hit!==h.hit||hb.blow!==h.blow)mismatch++;
+    }
+    if(mismatch<=allowMismatch)cands.push(cand);
+  }
+  return cands;
+}
+function digitPadHTML(confirmLabel,confirmFn){
+  let slots="";
+  for(let i=0;i<3;i++)slots+=`<div class="slot${num.entry[i]?" filled":""}">${num.entry[i]||"·"}</div>`;
+  let keys="";
+  for(let d=0;d<=9;d++){
+    const used=num.entry.indexOf(String(d))>=0;
+    keys+=`<button ${used?"disabled":`onclick="numKey(${d})"`}>${d}</button>`;
+  }
+  return `<div class="slots">${slots}</div><div class="pad">${keys}</div>
+    <div class="btnrow"><button class="btn sub" onclick="numBack()">1つ消す</button>
+    <button class="btn gold" ${num.entry.length===3?`onclick="${confirmFn}()"`:"disabled"}>${confirmLabel}</button></div>`;
+}
+function numKey(d){if(num.entry.length<3&&num.entry.indexOf(String(d))<0){num.entry+=d;tone(520+d*40,.06,"sine",.03);renderNumber()}}
+function numBack(){num.entry=num.entry.slice(0,-1);sfx("tap");renderNumber()}
+function numHistHTML(){
+  const ns=names();
+  return `<div class="hist">${[0,1].map(p=>{
+    const items=num.history[p].map(h=>
+      `<li><span class="g">${h.guess}</span><span class="hb">
+        <span class="pill ${h.hit?"hit":"zero"}">${h.hit}ヒット</span>
+        <span class="pill ${h.blow?"blow":"zero"}">${h.blow}ブロー</span></span></li>`).join("")
+      ||'<li class="muted">まだ推測なし</li>';
+    /* 候補数は「嘘1回分を含む」前提で常に数える。
+       相手が嘘をもう使ったかどうかは表示から分からないようにする */
+    const allow=num.history[p].length>0?1:0;
+    const cand=num.history[p].length?candidatesFor(num.history[p],allow).length:720;
+    return `<div><h3>${esc(ns[p])} の推測</h3><ul>${items}</ul>
+      <div class="small muted" style="margin-top:8px">候補は約 <b style="color:var(--ink)">${cand}</b> 通り（嘘1回分を含む）</div>
+      <div class="candbar"><i style="width:${clamp(cand/720*100,1.5,100)}%"></i></div></div>`;
+  }).join("")}</div>`;
+}
+function renderNumber(){
+  const ns=names();let html="";
+  if(mode==="online"){
+    if(num.phase==="setup"&&num.secrets[online.me]){
+      $("gameBody").innerHTML=`<div class="panel">${waitHTML(ns[1-online.me]+" が秘密の数字を決めています","あなたの数字は決定済み。両方決まると推測が始まります。")}</div>`;return;
+    }
+    if(num.phase==="guess"&&num.turn!==online.me){
+      $("gameBody").innerHTML=`<div class="panel">${turnBanner(num.turn,ns[num.turn]+" の推測を待っています")}${numHistHTML()}</div>`;return;
+    }
+    if(num.phase==="answer"&&(1-num.turn)!==online.me){
+      $("gameBody").innerHTML=`<div class="panel">${turnBanner(1-num.turn,ns[1-num.turn]+" が回答しています")}
+        <p class="center">あなたの推測は <b class="mono" style="font-size:30px;letter-spacing:.25em">${num.pendingGuess}</b></p>${numHistHTML()}</div>`;return;
+    }
+  }
+  if(num.phase==="setup"){
+    const p=mode==="online"?online.me:num.setupTurn;
+    html=turnBanner(p,ns[p]+"：秘密の数字を決めて")+
+      `<p class="center small muted">重複なしの3桁。相手に見せないで入力してください。</p>`+
+      digitPadHTML("この数字で決定","numConfirmSecret");
+  }else if(num.phase==="guess"){
+    const p=num.turn;
+    html=turnBanner(p,ns[p]+" の推測"+(num.finalChance?"（最後の1回！）":""))+
+      `<p class="center small muted">${esc(ns[1-p])} の秘密数字を当ててください。嘘の回答が混ざっているかも…</p>`+
+      digitPadHTML("推測する","numConfirmGuess")+numHistHTML();
+  }else if(num.phase==="answer"){
+    const ans=1-num.turn,trueHB=hitBlow(num.secrets[ans],num.pendingGuess);
+    html=turnBanner(ans,ns[ans]+"：回答して")+
+      `<p class="center">相手の推測は <b class="mono" style="font-size:30px;letter-spacing:.25em">${num.pendingGuess}</b><br>
+       <span class="muted small">あなたの秘密は <b class="mono">${num.secrets[ans]}</b>。本当の結果は ${trueHB.hit}ヒット ${trueHB.blow}ブロー（あなただけが見ています）</span></p>`;
+    if(num.lieLeft[ans]>0){
+      html+=`<div class="center" style="margin:10px 0"><label class="small" style="font-weight:900">嘘をつく場合の回答：</label><br>
+        <select id="lieHit" class="lie">${[0,1,2].map(v=>`<option value="${v}">${v}ヒット</option>`).join("")}</select>
+        <select id="lieBlow" class="lie">${[0,1,2,3].map(v=>`<option value="${v}">${v}ブロー</option>`).join("")}</select></div>
+        <div class="btnrow"><button class="btn sub" onclick="numAnswer(false)">正直に答える</button>
+        <button class="btn danger" onclick="numAnswer(true)">嘘をつく（残り${num.lieLeft[ans]}回）</button></div>`;
+    }else{
+      html+=`<p class="center small muted">嘘はもう使えません。</p>
+        <div class="btnrow"><button class="btn gold" onclick="numAnswer(false)">正直に答える</button></div>`;
+    }
+    html+=numHistHTML();
+  }else if(num.phase==="cpuThinking"){
+    html=turnBanner(1,"CPU が推測を考え中…")+
+      `<div class="thinklog" id="thinkLog">${num.thinkLog.map(l=>`<div>${esc(l)}</div>`).join("")||'<div class="dim">&gt; 候補を絞り込み中…</div>'}</div>`+
+      numHistHTML();
+  }
+  $("gameBody").innerHTML=`<div class="panel">${html}</div>`;
+}
+function numConfirmSecret(){
+  if(mode==="online"){
+    num.secrets[online.me]=num.entry;num.entry="";sfx("good");
+    if(num.secrets[0]&&num.secrets[1]){num.phase="guess";num.turn=0;cutin("推測開始","CODE BREAKING",900)}
+    renderNumber();pushNow();return;
+  }
+  const p=num.setupTurn;
+  num.secrets[p]=num.entry;num.entry="";sfx("good");
+  if(mode==="2p"&&p===0){
+    num.setupTurn=1;
+    $("gameBody").innerHTML='<div class="panel center"><p class="muted">交代中…</p></div>';
+    showPass(1,"秘密の数字（重複なし3桁）を決めてください。",renderNumber);
+  }else{
+    num.phase="guess";num.turn=0;
+    if(mode==="2p"){
+      $("gameBody").innerHTML='<div class="panel center"><p class="muted">交代中…</p></div>';
+      showPass(0,"推測から始まります。相手の数字を当ててください。",renderNumber);
+    }else renderNumber();
+  }
+}
+function numConfirmGuess(){
+  if(mode==="online"&&num.turn!==online.me)return;
+  num.pendingGuess=num.entry;num.entry="";
+  const guesser=num.turn,ans=1-guesser;
+  const trueHB=hitBlow(num.secrets[ans],num.pendingGuess);
+  if(trueHB.hit===3){numResolveGuess(3,0);return}
+  if(isCPU(ans)){
+    let lie=false;
+    if(num.lieLeft[1]>0&&diff!=="easy"){
+      const cands=candidatesFor(num.history[0],0).length;
+      const pressure=trueHB.hit===2||cands<=24||num.history[0].length>=5;
+      const p=diff==="strong"?(pressure?0.8:0.25):(pressure?0.5:0.12);
+      lie=Math.random()<p;
+    }
+    let answer=trueHB;
+    if(lie){
+      num.lieLeft[1]--;
+      answer=pick([{hit:0,blow:1},{hit:1,blow:0},{hit:1,blow:1},{hit:0,blow:2},{hit:2,blow:0},{hit:0,blow:0}]
+        .filter(f=>f.hit!==trueHB.hit||f.blow!==trueHB.blow));
+    }
+    $("gameBody").innerHTML=`<div class="panel">${turnBanner(1,"CPU が回答中…")}${numHistHTML()}</div>`;
+    later(()=>numResolveGuess(answer.hit,answer.blow),620);
+    return;
+  }
+  num.phase="answer";
+  if(mode==="2p"){
+    $("gameBody").innerHTML='<div class="panel center"><p class="muted">交代中…</p></div>';
+    showPass(ans,"推測への回答です。本当の結果を見て、正直に答えるか嘘をつくか選んでください。",renderNumber);
+  }else renderNumber();
+}
+function numAnswer(useLie){
+  if(mode==="online"&&(1-num.turn)!==online.me)return;
+  const ans=1-num.turn,trueHB=hitBlow(num.secrets[ans],num.pendingGuess);
+  if(useLie){
+    const h=parseInt($("lieHit").value,10),b=parseInt($("lieBlow").value,10);
+    if(h===trueHB.hit&&b===trueHB.blow){toast("それは本当の回答です。変えてください");return}
+    if(h+b>3){toast("ヒット＋ブローは3以下にしてください");return}
+    num.lieLeft[ans]--;
+    sfx("heart");flashVignette(1000);
+    toast("嘘をついた。顔に出さないで…");
+    later(()=>numResolveGuess(h,b),520);
+  }else numResolveGuess(trueHB.hit,trueHB.blow);
+}
+function numResolveGuess(hit,blow){
+  const guesser=num.turn,ns=names();
+  num.history[guesser].push({guess:num.pendingGuess,hit,blow});
+  const guessed=num.pendingGuess;num.pendingGuess=null;
+  if(hit===3){
+    if(guesser===0&&!num.finalChance&&num.history[0].length===num.history[1].length+1){
+      num.finalChance=true;num.turn=1;num.phase="guess";sfx("alarm");
+      cutin("的中！",esc(ns[1])+" の最後の1回",1000);
+      if(isCPU(1)){num.phase="cpuThinking";num.thinkLog=[];renderNumber();later(numCpuGuess,1100)}
+      else if(mode==="2p"){
+        $("gameBody").innerHTML='<div class="panel center"><p class="muted">交代中…</p></div>';
+        showPass(1,ns[0]+" が当てました。あなたも当てれば引き分けです。最後の推測をどうぞ。",renderNumber);
+      }else renderNumber();
+      return;
+    }
+    num.over=true;num.phase="done";renderNumberDone();
+    cutin("解読完了","CODE CRACKED",1000);
+    if(num.finalChance)finishGame(-1,`両者とも当て切った。秘密数字は ${ns[0]}「${num.secrets[0]}」${ns[1]}「${num.secrets[1]}」。`);
+    else finishGame(guesser,`${ns[guesser]} が「${guessed}」を当てた（${num.history[guesser].length}回目の推測）。秘密数字は ${ns[0]}「${num.secrets[0]}」${ns[1]}「${num.secrets[1]}」。`);
+    return;
+  }
+  if(num.finalChance){
+    num.over=true;num.phase="done";renderNumberDone();
+    finishGame(0,`${ns[1]} は最後の1回で当てられなかった。秘密数字は ${ns[0]}「${num.secrets[0]}」${ns[1]}「${num.secrets[1]}」。`);
+    return;
+  }
+  sfx(hit>0?"good":"tap");
+  num.turn=1-guesser;num.phase="guess";
+  if(isCPU(num.turn)){
+    num.phase="cpuThinking";num.thinkLog=[];renderNumber();later(numCpuGuess,950);
+  }else if(mode==="2p"){
+    $("gameBody").innerHTML='<div class="panel center"><p class="muted">交代中…</p></div>';
+    showPass(num.turn,"あなたの推測です。直前の回答は履歴で確認できます。",renderNumber);
+  }else renderNumber();
+}
+function renderNumberDone(){
+  $("gameBody").innerHTML=`<div class="panel">${turnBanner(0,"決着")}${numHistHTML()}</div>`;
+}
+function numCpuGuess(){
+  if(!num||num.over||currentGame!=="number")return;
+  const allowMismatch=num.lieLeft[0]===0&&num.history[1].length>0?1:0;
+  let cands=candidatesFor(num.history[1],allowMismatch);
+  if(!cands.length)cands=[randomSecret()];
+  num.thinkLog=[
+    `> 回答 ${num.history[1].length} 件を照合`,
+    `> 候補 ${cands.length} 通り${allowMismatch?"（嘘1回分を許容）":""}`,
+    cands.length<=6?"> ほぼ特定できた":"> 候補を最も割る一手を探索中…"
+  ];
+  renderNumber();
+  later(()=>{
+    if(!num||num.over||currentGame!=="number")return;
+    let best;
+    if(diff==="easy"&&Math.random()<0.65){
+      best=pick(cands);
+    }else{
+      const poolSize=diff==="strong"?cands.length:Math.min(48,cands.length);
+      const pool=cands.length>poolSize?shuffle(cands).slice(0,poolSize):cands;
+      best=pool[0];let bestScore=Infinity;
+      for(const g of pool){
+        const buckets={};
+        for(const cand of cands){
+          const hb=hitBlow(cand,g),k=hb.hit+"-"+hb.blow;
+          buckets[k]=(buckets[k]||0)+1;
+        }
+        let score=0;
+        Object.values(buckets).forEach(v=>score+=v*v);
+        if(score<bestScore){bestScore=score;best=g}
+      }
+    }
+    num.turn=1;num.pendingGuess=best;num.entry="";
+    toast("CPU の推測："+best);sfx("tap");
+    const trueHB=hitBlow(num.secrets[0],best);
+    if(trueHB.hit===3){later(()=>numResolveGuess(3,0),650);return}
+    num.phase="answer";renderNumber();
+  },720);
+}
+
+"use strict";
+/* ================= rank match & leaderboard ================= */
+const RANKS=[
+ {name:"ルーキー",min:0,color:"#8a93a6"},{name:"ブロンズ",min:950,color:"#c07a45"},
+ {name:"シルバー",min:1100,color:"#aeb8c6"},{name:"ゴールド",min:1250,color:"#e0aa4e"},
+ {name:"プラチナ",min:1400,color:"#57d9c5"},{name:"ダイヤ",min:1550,color:"#7ea0ff"},
+ {name:"マスター",min:1750,color:"#ff6fe0"},{name:"番長",min:1900,color:"#ff5c3c"}];
+function ensureRank(){
+  if(!store.rank)store.rank={rating:1000,wins:0,losses:0,draws:0,streak:0,best:0,peak:1000};
+  if(!store.deviceId)store.deviceId="d"+Date.now().toString(36)+Math.random().toString(36).slice(2,10);
+  return store.rank;
+}
+function rankOf(rating){
+  let cur=RANKS[0],next=null;
+  for(let i=0;i<RANKS.length;i++){if(rating>=RANKS[i].min)cur=RANKS[i];else{next=RANKS[i];break}}
+  return{cur,next};
+}
+function renderRank(){
+  const box=$("rankPanel");if(!box)return;
+  const r=ensureRank(),{cur,next}=rankOf(r.rating);
+  const total=r.wins+r.losses+r.draws;
+  const rate=total?Math.round(r.wins/total*100):0;
+  $("rankBadge").textContent=cur.name;
+  $("rankBadge").style.background="linear-gradient(180deg,"+cur.color+","+cur.color+"bb)";
+  $("rankRating").textContent=r.rating;
+  $("rankRecord").textContent=`${r.wins}勝 ${r.losses}敗 ${r.draws}分 ・ 勝率${rate}% ・ 連勝${r.streak}（最高${r.best}） ・ 最高レート${r.peak}`;
+  const note=$("rankNameNote");
+  if(note)note.textContent="ランキング名："+((typeof myName==="function")?myName():"プレイヤー1")+
+    "（下の名前欄のニックネームがそのまま使われます）";
+  if(next){
+    const prev=cur.min,span=next.min-prev;
+    $("rankNext").textContent=`次のランク「${next.name}」まであと ${next.min-r.rating}`;
+    $("rankBarFill").style.width=clamp((r.rating-prev)/span*100,2,100)+"%";
+  }else{
+    $("rankNext").textContent="最高ランク「番長」に到達中";
+    $("rankBarFill").style.width="100%";
+  }
+}
+function rankDiffFor(rating){return rating<1100?"easy":rating<1400?"normal":"strong"}
+function rankPlayed(){const r=ensureRank();return r.wins+r.losses+r.draws>0}
+
+/* ---------- 対人ランクマッチ（マッチングキュー） ---------- */
+var rankQueue={active:false,session:null,startedAt:0,pollTimer:null,tickTimer:null,
+  busy:false,timeoutShown:false,waitingCount:null};
+function newQueueSession(){
+  if(window.crypto&&crypto.randomUUID)return crypto.randomUUID();
+  return "q"+Date.now().toString(36)+Math.random().toString(36).slice(2,14)+
+    Math.random().toString(36).slice(2,14);
+}
+function queueElapsedSec(){return Math.floor((Date.now()-rankQueue.startedAt)/1000)}
+function renderQueueBox(waitingCount){
+  const box=$("queueBox");if(!box)return;
+  box.classList.toggle("hidden",!rankQueue.active);
+  const btn=$("rankQueueBtn");
+  if(btn){btn.disabled=rankQueue.active;
+    btn.textContent=rankQueue.active?"相手を探しています…":"ランクマッチ（対人）を探す"}
+  if(!rankQueue.active)return;
+  if(waitingCount!=null)rankQueue.waitingCount=waitingCount;
+  waitingCount=rankQueue.waitingCount;
+  const r=ensureRank(),sec=queueElapsedSec();
+  $("queueElapsed").textContent=sec+"秒";
+  $("queueSub").textContent=myName()+"（レート"+r.rating+"・"+rankOf(r.rating).cur.name+
+    "）で待機中。レートが近い相手と自動でマッチします。"+
+    (waitingCount!=null?"いま待っている人：あなたを含め"+waitingCount+"人。":"");
+  if(sec>=25&&!rankQueue.timeoutShown){
+    rankQueue.timeoutShown=true;
+    $("queueTimeout").classList.remove("hidden");
+  }
+}
+function stopQueueTimers(){
+  if(rankQueue.pollTimer)clearInterval(rankQueue.pollTimer);
+  if(rankQueue.tickTimer)clearInterval(rankQueue.tickTimer);
+  rankQueue.pollTimer=rankQueue.tickTimer=null;
+}
+function endQueueUI(){
+  rankQueue.active=false;rankQueue.session=null;rankQueue.timeoutShown=false;
+  stopQueueTimers();
+  const t=$("queueTimeout");if(t)t.classList.add("hidden");
+  renderQueueBox();
+}
+function showRankSetup(){
+  const box=$("rankSetupBox");if(!box)return;
+  box.innerHTML=`<div class="online-setup">
+    <b>対人ランクマッチの準備がまだです（管理者向け）</b>
+    <p class="small muted">Supabaseにマッチング用のテーブル／関数がまだありません。下のSQLを Supabase ダッシュボードの SQL Editor に貼って1回実行すると、対人ランクマッチと全体ランキング（自分の順位つき）が使えるようになります（同じSQLは <span class="mono">data:application/octet-stream;base64,LS0g44OW44Op44OV55Wq6ZW3IOODqeODs+OCr+ODnuODg+ODge+8iOWvvuS6uuODnuODg+ODgeODs+OCsO+8ie+8i+WFqOS9k+ODqeODs+OCreODs+OCsOeUqOOCu+ODg+ODiOOCouODg+ODlwotLSBTdXBhYmFzZSDjg4Djg4Pjgrfjg6Xjg5zjg7zjg4kgPiBTUUwgRWRpdG9yIOOBq+iyvOOBo+OBpjHlm57lrp/ooYzjgZfjgabjgY/jgaDjgZXjgYTjgIIKLS0g5YmN5o+QOiDjgqrjg7Pjg6njgqTjg7Plr77miKbnlKjjgrvjg4Pjg4jjgqLjg4Pjg5fvvIhhc3NldHMvc3VwYWJhc2Vfc2V0dXAuc3Fs77yJ44GM5a6f6KGM5riI44G/44Gn44GC44KL44GT44Go44CCCi0tIOacquWun+ihjOOBp+OCguOAgTHlj7Ay5Lq65a++5oim44O7Q1BV5a++5oim44O744Or44O844Og44Kz44O844OJ44Gu44Kq44Oz44Op44Kk44Oz5a++5oim44Gv44Gd44Gu44G+44G+6YGK44G544G+44GZ44CCCi0tIOS9leW6puWun+ihjOOBl+OBpuOCguWuieWFqOOBp+OBme+8iGNyZWF0ZSBpZiBub3QgZXhpc3RzIC8gY3JlYXRlIG9yIHJlcGxhY2Ug44Gu44G/77yJ44CCCi0tCi0tIOS7lee1hOOBvzoKLS0gIDEpIOOAjOODqeODs+OCr+ODnuODg+ODgeOAjeOBp+W+heapn+WIl++8iGNoaXNlaTZfcXVldWXvvInjgavlhaXjgorjgb7jgZnjgIIKLS0gIDIpIOW+heOBo+OBpuOBhOOCi+ebuOaJi+OBjOOBhOOCjOOBsOOAgeODrOODvOODiOOBjOS4gOeVqui/keOBhOS6uuOBqOWNs+ODnuODg+ODgeOBl+OBvuOBmQotLSAgICAg77yI5Lq644GM5bCR44Gq44GE5YmN5o+Q44Gn44CB44Os44O844OI5beu44GM5aSn44GN44GP44Gm44KC5b6F44Gf44Gb44G+44Gb44KT77yJ44CCCi0tICAzKSDjg57jg4Pjg4HjgZfjgZ/jgonjgrXjg7zjg5Djg7zlgbTjgafjgqrjg7Pjg6njgqTjg7Plr77miKbjga7pg6jlsYvvvIhjaGlzZWk2X3Jvb21z77yJ44KS6Ieq5YuV5L2c5oiQ44GX44CBCi0tICAgICDmlbDlrZfjg5bjg6njg5Xjgaflr77miKbjgZfjgb7jgZnjgILplbfjgY/lvoXjgaPjgabjgYTjgZ/mlrnjgYzjg5vjgrnjg4jjgafjgZnjgIIKLS0gIDQpIOODhuODvOODluODq+OBryBhbm9uIOOBi+OCieebtOaOpeiqreOCgeOBvuOBm+OCk+OAguOCouOCr+OCu+OCueOBr+S4i+OBrumWouaVsO+8iFJQQ++8iee1jOeUseOBruOBv+OBp+OAgQotLSAgICAg44Kt44Ol44O85Y+C5Yqg5pmC44Gr56uv5pyr5YG044Gn5L2c44KL44Op44Oz44OA44Og44Gq44K744OD44K344On44OzSUTjgYznhKHjgYTjgagKLS0gICAgIOiHquWIhuOBruODnuODg+ODgee1kOaenO+8iOmDqOWxi+OBruODiOODvOOCr+ODs++8ieOBr+WPl+OBkeWPluOCjOOBvuOBm+OCk+OAggoKLS0g6YOo5bGL44OG44O844OW44Or77yIc3VwYWJhc2Vfc2V0dXAuc3FsIOWun+ihjOa4iOOBv+OBquOCieS9leOCgui1t+OBjeOBvuOBm+OCk++8iQpjcmVhdGUgdGFibGUgaWYgbm90IGV4aXN0cyBwdWJsaWMuY2hpc2VpNl9yb29tcyAoCiAgY29kZSAgICAgICAgdGV4dCBwcmltYXJ5IGtleSwKICBzdGF0ZSAgICAgICBqc29uYiBub3QgbnVsbCBkZWZhdWx0ICd7fSc6Ompzb25iLAogIHZlcnNpb24gICAgIGJpZ2ludCBub3QgbnVsbCBkZWZhdWx0IDEsCiAgaG9zdF9uYW1lICAgdGV4dCwKICBndWVzdF9uYW1lICB0ZXh0LAogIGhvc3RfdG9rZW4gIHV1aWQsCiAgZ3Vlc3RfdG9rZW4gdXVpZCwKICBob3N0X3NlZW4gICB0aW1lc3RhbXB0eiwKICBndWVzdF9zZWVuICB0aW1lc3RhbXB0eiwKICBjcmVhdGVkX2F0ICB0aW1lc3RhbXB0eiBub3QgbnVsbCBkZWZhdWx0IG5vdygpLAogIHVwZGF0ZWRfYXQgIHRpbWVzdGFtcHR6IG5vdCBudWxsIGRlZmF1bHQgbm93KCkKKTsKYWx0ZXIgdGFibGUgcHVibGljLmNoaXNlaTZfcm9vbXMgZW5hYmxlIHJvdyBsZXZlbCBzZWN1cml0eTsKcmV2b2tlIGFsbCBvbiBwdWJsaWMuY2hpc2VpNl9yb29tcyBmcm9tIGFub24sIGF1dGhlbnRpY2F0ZWQ7CgotLSDlhajkvZPjg6njg7Pjgq3jg7PjgrAKY3JlYXRlIHRhYmxlIGlmIG5vdCBleGlzdHMgcHVibGljLmNoaXNlaTZfcmFua2luZ3MgKAogIGRldmljZV9pZCB0ZXh0IHByaW1hcnkga2V5LAogIG5hbWUgdGV4dCBub3QgbnVsbCwKICByYXRpbmcgaW50IG5vdCBudWxsIGRlZmF1bHQgMTAwMCwKICB3aW5zIGludCBub3QgbnVsbCBkZWZhdWx0IDAsCiAgbG9zc2VzIGludCBub3QgbnVsbCBkZWZhdWx0IDAsCiAgdXBkYXRlZF9hdCB0aW1lc3RhbXB0eiBub3QgbnVsbCBkZWZhdWx0IG5vdygpCik7CmFsdGVyIHRhYmxlIHB1YmxpYy5jaGlzZWk2X3JhbmtpbmdzIGVuYWJsZSByb3cgbGV2ZWwgc2VjdXJpdHk7CnJldm9rZSBhbGwgb24gcHVibGljLmNoaXNlaTZfcmFua2luZ3MgZnJvbSBhbm9uLCBhdXRoZW50aWNhdGVkOwoKY3JlYXRlIG9yIHJlcGxhY2UgZnVuY3Rpb24gcHVibGljLmNoaXNlaTZfcmFua19zdWJtaXQocF9kZXZpY2UgdGV4dCxwX25hbWUgdGV4dCxwX3JhdGluZyBpbnQscF93aW5zIGludCxwX2xvc3NlcyBpbnQpCnJldHVybnMganNvbmIgbGFuZ3VhZ2UgcGxwZ3NxbCBzZWN1cml0eSBkZWZpbmVyIHNldCBzZWFyY2hfcGF0aD1wdWJsaWMgYXMgJCQKYmVnaW4KICBpbnNlcnQgaW50byBwdWJsaWMuY2hpc2VpNl9yYW5raW5ncyhkZXZpY2VfaWQsbmFtZSxyYXRpbmcsd2lucyxsb3NzZXMsdXBkYXRlZF9hdCkKICB2YWx1ZXMocF9kZXZpY2UsbGVmdChwX25hbWUsMTYpLGdyZWF0ZXN0KDAsbGVhc3QoNDAwMCxwX3JhdGluZykpLGdyZWF0ZXN0KDAscF93aW5zKSxncmVhdGVzdCgwLHBfbG9zc2VzKSxub3coKSkKICBvbiBjb25mbGljdChkZXZpY2VfaWQpIGRvIHVwZGF0ZSBzZXQgbmFtZT1leGNsdWRlZC5uYW1lLHJhdGluZz1leGNsdWRlZC5yYXRpbmcsCiAgICB3aW5zPWV4Y2x1ZGVkLndpbnMsbG9zc2VzPWV4Y2x1ZGVkLmxvc3Nlcyx1cGRhdGVkX2F0PW5vdygpOwogIHJldHVybiBqc29uYl9idWlsZF9vYmplY3QoJ29rJyx0cnVlKTsKZW5kICQkOwoKY3JlYXRlIG9yIHJlcGxhY2UgZnVuY3Rpb24gcHVibGljLmNoaXNlaTZfcmFua19saXN0KCkKcmV0dXJucyBqc29uYiBsYW5ndWFnZSBzcWwgc2VjdXJpdHkgZGVmaW5lciBzZXQgc2VhcmNoX3BhdGg9cHVibGljIGFzICQkCiAgc2VsZWN0IGNvYWxlc2NlKGpzb25iX2FnZyh4KSwnW10nOjpqc29uYikgZnJvbSAoCiAgICBzZWxlY3QgbmFtZSxyYXRpbmcsd2lucyxsb3NzZXMgZnJvbSBwdWJsaWMuY2hpc2VpNl9yYW5raW5ncwogICAgb3JkZXIgYnkgcmF0aW5nIGRlc2MsdXBkYXRlZF9hdCBhc2MgbGltaXQgMjApIHgKJCQ7CgotLSDkuIrkvY0yMOS6uu+8i+iHquWIhuOBrumghuS9je+8iDIw5L2N5ZyP5aSW44Gn44KC6Ieq5YiG44Gu6aCG5L2N44GM5YiG44GL44KK44G+44GZ77yJCmNyZWF0ZSBvciByZXBsYWNlIGZ1bmN0aW9uIHB1YmxpYy5jaGlzZWk2X3JhbmtfYm9hcmQocF9kZXZpY2UgdGV4dCkKcmV0dXJucyBqc29uYiBsYW5ndWFnZSBzcWwgc2VjdXJpdHkgZGVmaW5lciBzZXQgc2VhcmNoX3BhdGg9cHVibGljIGFzICQkCiAgd2l0aCByYW5rZWQgYXMgKAogICAgc2VsZWN0IGRldmljZV9pZCxuYW1lLHJhdGluZyx3aW5zLGxvc3NlcywKICAgICAgcm93X251bWJlcigpIG92ZXIgKG9yZGVyIGJ5IHJhdGluZyBkZXNjLHVwZGF0ZWRfYXQgYXNjKSBhcyBybmssCiAgICAgIGNvdW50KCopIG92ZXIgKCkgYXMgdG90YWwKICAgIGZyb20gcHVibGljLmNoaXNlaTZfcmFua2luZ3MKICApCiAgc2VsZWN0IGpzb25iX2J1aWxkX29iamVjdCgKICAgICd0b3RhbCcsIGNvYWxlc2NlKChzZWxlY3QgbWF4KHRvdGFsKSBmcm9tIHJhbmtlZCksMCksCiAgICAndG9wJywgY29hbGVzY2UoKAogICAgICBzZWxlY3QganNvbmJfYWdnKGpzb25iX2J1aWxkX29iamVjdCgKICAgICAgICAncmFuaycscm5rLCduYW1lJyxuYW1lLCdyYXRpbmcnLHJhdGluZywnd2lucycsd2lucywnbG9zc2VzJyxsb3NzZXMsCiAgICAgICAgJ2lzX21lJyxjb2FsZXNjZShkZXZpY2VfaWQ9cF9kZXZpY2UsZmFsc2UpKSBvcmRlciBieSBybmspCiAgICAgIGZyb20gcmFua2VkIHdoZXJlIHJuazw9MjApLCdbXSc6Ompzb25iKSwKICAgICdtZScsICgKICAgICAgc2VsZWN0IGpzb25iX2J1aWxkX29iamVjdCgKICAgICAgICAncmFuaycscm5rLCduYW1lJyxuYW1lLCdyYXRpbmcnLHJhdGluZywnd2lucycsd2lucywnbG9zc2VzJyxsb3NzZXMpCiAgICAgIGZyb20gcmFua2VkIHdoZXJlIGRldmljZV9pZD1wX2RldmljZSkKICApCiQkOwoKLS0g44Oe44OD44OB44Oz44Kw5b6F5qmf5YiXCmNyZWF0ZSB0YWJsZSBpZiBub3QgZXhpc3RzIHB1YmxpYy5jaGlzZWk2X3F1ZXVlICgKICBzZXNzaW9uX2lkIHRleHQgcHJpbWFyeSBrZXksCiAgbmFtZSAgICAgICB0ZXh0IG5vdCBudWxsLAogIHJhdGluZyAgICAgaW50IG5vdCBudWxsIGRlZmF1bHQgMTAwMCwKICBzdGF0dXMgICAgIHRleHQgbm90IG51bGwgZGVmYXVsdCAnd2FpdGluZycsCiAgcm9vbV9jb2RlICB0ZXh0LAogIGdhbWUgICAgICAgdGV4dCwKICBpc19ob3N0ICAgIGJvb2xlYW4sCiAgcm9vbV90b2tlbiB1dWlkLAogIG9wcF9uYW1lICAgdGV4dCwKICBvcHBfcmF0aW5nIGludCwKICBjcmVhdGVkX2F0IHRpbWVzdGFtcHR6IG5vdCBudWxsIGRlZmF1bHQgbm93KCksCiAgc2Vlbl9hdCAgICB0aW1lc3RhbXB0eiBub3QgbnVsbCBkZWZhdWx0IG5vdygpLAogIG1hdGNoZWRfYXQgdGltZXN0YW1wdHoKKTsKYWx0ZXIgdGFibGUgcHVibGljLmNoaXNlaTZfcXVldWUgZW5hYmxlIHJvdyBsZXZlbCBzZWN1cml0eTsKcmV2b2tlIGFsbCBvbiBwdWJsaWMuY2hpc2VpNl9xdWV1ZSBmcm9tIGFub24sIGF1dGhlbnRpY2F0ZWQ7CgotLSDlvoXmqZ/liJfjga7kuK3lv4Plh6bnkIbvvIjnm7TmjqXjga/lkbzjgbnjgb7jgZvjgpPjgILkuIvjga4gam9pbiAvIHBvbGwg57WM55Sx44Gu44G/77yJCmNyZWF0ZSBvciByZXBsYWNlIGZ1bmN0aW9uIHB1YmxpYy5jaGlzZWk2X3F1ZXVlX2NvcmUoCiAgcF9zZXNzaW9uIHRleHQsIHBfbmFtZSB0ZXh0LCBwX3JhdGluZyBpbnQsIHBfam9pbiBib29sZWFuKQpyZXR1cm5zIGpzb25iIGxhbmd1YWdlIHBscGdzcWwgc2VjdXJpdHkgZGVmaW5lciBzZXQgc2VhcmNoX3BhdGg9cHVibGljIGFzICQkCmRlY2xhcmUKICB2X21lIHB1YmxpYy5jaGlzZWk2X3F1ZXVlOwogIHZfb3BwIHB1YmxpYy5jaGlzZWk2X3F1ZXVlOwogIHZfaG9zdCBwdWJsaWMuY2hpc2VpNl9xdWV1ZTsKICB2X2d1ZXN0IHB1YmxpYy5jaGlzZWk2X3F1ZXVlOwogIHZfY29kZSB0ZXh0OwogIHZfZ2FtZSB0ZXh0OwogIHZfaG9zdF90b2tlbiB1dWlkOwogIHZfZ3Vlc3RfdG9rZW4gdXVpZDsKICB2X3RyeSBpbnQ7CiAgdl9jaGFycyB0ZXh0IDo9ICdBQkNERUZHSEpLTU5QUVJTVFVWV1hZWjIzNDU2Nzg5JzsKYmVnaW4KICBpZiBwX3Nlc3Npb24gaXMgbnVsbCBvciBsZW5ndGgocF9zZXNzaW9uKSA8IDggdGhlbgogICAgcmV0dXJuIGpzb25iX2J1aWxkX29iamVjdCgnZXJyb3InLCdiYWRfc2Vzc2lvbicpOwogIGVuZCBpZjsKICAtLSDjg57jg4Pjg4HliKTlrprjgpLnm7TliJfljJbjgZfjgabjgIHlkIzjgZjnm7jmiYvjgajkuozph43jgavjg57jg4Pjg4HjgZfjgarjgYTjgojjgYbjgavjgZnjgosKICBwZXJmb3JtIHBnX2Fkdmlzb3J5X3hhY3RfbG9jayg3MjcyNzIpOwogIC0tIOmbouiEseOBl+OBn+W+heapn+iAheOBqOWPpOOBhOODnuODg+ODgee1kOaenOOCkuaOg+mZpOOBmeOCiwogIGRlbGV0ZSBmcm9tIHB1YmxpYy5jaGlzZWk2X3F1ZXVlCiAgIHdoZXJlIHN0YXR1cz0nd2FpdGluZycgYW5kIHNlZW5fYXQgPCBub3coKSAtIGludGVydmFsICcyNSBzZWNvbmRzJwogICAgIGFuZCBzZXNzaW9uX2lkIDw+IHBfc2Vzc2lvbjsKICBkZWxldGUgZnJvbSBwdWJsaWMuY2hpc2VpNl9xdWV1ZQogICB3aGVyZSBzdGF0dXM9J21hdGNoZWQnIGFuZCBtYXRjaGVkX2F0IDwgbm93KCkgLSBpbnRlcnZhbCAnMTUgbWludXRlcyc7CgogIHNlbGVjdCAqIGludG8gdl9tZSBmcm9tIHB1YmxpYy5jaGlzZWk2X3F1ZXVlCiAgIHdoZXJlIHNlc3Npb25faWQgPSBwX3Nlc3Npb24gZm9yIHVwZGF0ZTsKICBpZiBmb3VuZCBhbmQgdl9tZS5zdGF0dXMgPSAnbWF0Y2hlZCcgdGhlbgogICAgcmV0dXJuIGpzb25iX2J1aWxkX29iamVjdCgnc3RhdHVzJywnbWF0Y2hlZCcsJ3Jvb21fY29kZScsdl9tZS5yb29tX2NvZGUsCiAgICAgICdnYW1lJyx2X21lLmdhbWUsJ2lzX2hvc3QnLHZfbWUuaXNfaG9zdCwncm9vbV90b2tlbicsdl9tZS5yb29tX3Rva2VuLAogICAgICAnb3BwX25hbWUnLHZfbWUub3BwX25hbWUsJ29wcF9yYXRpbmcnLHZfbWUub3BwX3JhdGluZyk7CiAgZW5kIGlmOwogIGlmIG5vdCBmb3VuZCB0aGVuCiAgICBpZiBub3QgcF9qb2luIHRoZW4KICAgICAgcmV0dXJuIGpzb25iX2J1aWxkX29iamVjdCgnc3RhdHVzJywnZ29uZScpOwogICAgZW5kIGlmOwogICAgaW5zZXJ0IGludG8gcHVibGljLmNoaXNlaTZfcXVldWUoc2Vzc2lvbl9pZCxuYW1lLHJhdGluZykKICAgIHZhbHVlcyhwX3Nlc3Npb24sCiAgICAgIGxlZnQoY29hbGVzY2UobnVsbGlmKHBfbmFtZSwnJyksJ+ODl+ODrOOCpOODpOODvDEnKSwxNiksCiAgICAgIGdyZWF0ZXN0KDAsbGVhc3QoNDAwMCxjb2FsZXNjZShwX3JhdGluZywxMDAwKSkpKQogICAgcmV0dXJuaW5nICogaW50byB2X21lOwogIGVsc2UKICAgIHVwZGF0ZSBwdWJsaWMuY2hpc2VpNl9xdWV1ZQogICAgICAgc2V0IHNlZW5fYXQgPSBub3coKSwKICAgICAgICAgICBuYW1lID0gY2FzZSB3aGVuIHBfam9pbgogICAgICAgICAgICAgICAgICAgIHRoZW4gbGVmdChjb2FsZXNjZShudWxsaWYocF9uYW1lLCcnKSxuYW1lKSwxNikgZWxzZSBuYW1lIGVuZCwKICAgICAgICAgICByYXRpbmcgPSBjYXNlIHdoZW4gcF9qb2luCiAgICAgICAgICAgICAgICAgICAgdGhlbiBncmVhdGVzdCgwLGxlYXN0KDQwMDAsY29hbGVzY2UocF9yYXRpbmcscmF0aW5nKSkpCiAgICAgICAgICAgICAgICAgICAgZWxzZSByYXRpbmcgZW5kCiAgICAgd2hlcmUgc2Vzc2lvbl9pZCA9IHBfc2Vzc2lvbgogICAgIHJldHVybmluZyAqIGludG8gdl9tZTsKICBlbmQgaWY7CgogIC0tIOW+heOBo+OBpuOBhOOCi+S6uuOBruS4reOBi+OCieODrOODvOODiOOBjOS4gOeVqui/keOBhOebuOaJi+OCkumBuOOBtu+8iOWQjOeCueOBr+mVt+OBj+W+heOBo+OBn+S6uuWEquWFiO+8iQogIHNlbGVjdCAqIGludG8gdl9vcHAgZnJvbSBwdWJsaWMuY2hpc2VpNl9xdWV1ZQogICB3aGVyZSBzdGF0dXM9J3dhaXRpbmcnIGFuZCBzZXNzaW9uX2lkIDw+IHBfc2Vzc2lvbgogICAgIGFuZCBzZWVuX2F0ID4gbm93KCkgLSBpbnRlcnZhbCAnMjUgc2Vjb25kcycKICAgb3JkZXIgYnkgYWJzKHJhdGluZyAtIHZfbWUucmF0aW5nKSBhc2MsIGNyZWF0ZWRfYXQgYXNjCiAgIGxpbWl0IDEgZm9yIHVwZGF0ZTsKICBpZiBub3QgZm91bmQgdGhlbgogICAgcmV0dXJuIGpzb25iX2J1aWxkX29iamVjdCgnc3RhdHVzJywnd2FpdGluZycsJ3dhaXRpbmdfY291bnQnLAogICAgICAoc2VsZWN0IGNvdW50KCopIGZyb20gcHVibGljLmNoaXNlaTZfcXVldWUKICAgICAgICB3aGVyZSBzdGF0dXM9J3dhaXRpbmcnIGFuZCBzZWVuX2F0ID4gbm93KCkgLSBpbnRlcnZhbCAnMjUgc2Vjb25kcycpKTsKICBlbmQgaWY7CgogIC0tIOmVt+OBj+W+heOBo+OBpuOBhOOBn+aWueOBjOODm+OCueODiAogIGlmIHZfb3BwLmNyZWF0ZWRfYXQgPD0gdl9tZS5jcmVhdGVkX2F0IHRoZW4KICAgIHZfaG9zdCA6PSB2X29wcDsgdl9ndWVzdCA6PSB2X21lOwogIGVsc2UKICAgIHZfaG9zdCA6PSB2X21lOyB2X2d1ZXN0IDo9IHZfb3BwOwogIGVuZCBpZjsKICB2X2dhbWUgOj0gJ251bWJlcic7CiAgdl9ob3N0X3Rva2VuIDo9IGdlbl9yYW5kb21fdXVpZCgpOwogIHZfZ3Vlc3RfdG9rZW4gOj0gZ2VuX3JhbmRvbV91dWlkKCk7CiAgZm9yIHZfdHJ5IGluIDEuLjIwIGxvb3AKICAgIHZfY29kZSA6PSAnJzsKICAgIGZvciBpIGluIDEuLjYgbG9vcAogICAgICB2X2NvZGUgOj0gdl9jb2RlIHx8IHN1YnN0cih2X2NoYXJzLCAxICsgZmxvb3IocmFuZG9tKCkqbGVuZ3RoKHZfY2hhcnMpKTo6aW50LCAxKTsKICAgIGVuZCBsb29wOwogICAgYmVnaW4KICAgICAgaW5zZXJ0IGludG8gcHVibGljLmNoaXNlaTZfcm9vbXMKICAgICAgICAoY29kZSxzdGF0ZSx2ZXJzaW9uLGhvc3RfbmFtZSxndWVzdF9uYW1lLGhvc3RfdG9rZW4sZ3Vlc3RfdG9rZW4sCiAgICAgICAgIGhvc3Rfc2VlbixndWVzdF9zZWVuKQogICAgICB2YWx1ZXModl9jb2RlLAogICAgICAgIGpzb25iX2J1aWxkX29iamVjdCgnZ2FtZScsbnVsbCwnc2VxJywwLAogICAgICAgICAgJ25hbWVzJyxqc29uYl9idWlsZF9hcnJheSh2X2hvc3QubmFtZSx2X2d1ZXN0Lm5hbWUpLAogICAgICAgICAgJ3N0YXRlJyxudWxsLCdyZXN1bHQnLG51bGwsJ2xlZnRCeScsbnVsbCwKICAgICAgICAgICdzdGFtcHMnLCdbXSc6Ompzb25iLAogICAgICAgICAgJ3JhdGluZ3MnLGpzb25iX2J1aWxkX2FycmF5KHZfaG9zdC5yYXRpbmcsdl9ndWVzdC5yYXRpbmcpLAogICAgICAgICAgJ3JhbmtSb29tJyx0cnVlKSwKICAgICAgICAxLHZfaG9zdC5uYW1lLHZfZ3Vlc3QubmFtZSx2X2hvc3RfdG9rZW4sdl9ndWVzdF90b2tlbixub3coKSxub3coKSk7CiAgICAgIGV4aXQ7CiAgICBleGNlcHRpb24gd2hlbiB1bmlxdWVfdmlvbGF0aW9uIHRoZW4KICAgICAgdl9jb2RlIDo9IG51bGw7CiAgICBlbmQ7CiAgZW5kIGxvb3A7CiAgaWYgdl9jb2RlIGlzIG51bGwgdGhlbgogICAgcmV0dXJuIGpzb25iX2J1aWxkX29iamVjdCgnc3RhdHVzJywnd2FpdGluZycsJ3dhaXRpbmdfY291bnQnLDIpOwogIGVuZCBpZjsKCiAgdXBkYXRlIHB1YmxpYy5jaGlzZWk2X3F1ZXVlCiAgICAgc2V0IHN0YXR1cz0nbWF0Y2hlZCcscm9vbV9jb2RlPXZfY29kZSxnYW1lPXZfZ2FtZSxpc19ob3N0PXRydWUsCiAgICAgICAgIHJvb21fdG9rZW49dl9ob3N0X3Rva2VuLG9wcF9uYW1lPXZfZ3Vlc3QubmFtZSwKICAgICAgICAgb3BwX3JhdGluZz12X2d1ZXN0LnJhdGluZyxtYXRjaGVkX2F0PW5vdygpLHNlZW5fYXQ9bm93KCkKICAgd2hlcmUgc2Vzc2lvbl9pZCA9IHZfaG9zdC5zZXNzaW9uX2lkOwogIHVwZGF0ZSBwdWJsaWMuY2hpc2VpNl9xdWV1ZQogICAgIHNldCBzdGF0dXM9J21hdGNoZWQnLHJvb21fY29kZT12X2NvZGUsZ2FtZT12X2dhbWUsaXNfaG9zdD1mYWxzZSwKICAgICAgICAgcm9vbV90b2tlbj12X2d1ZXN0X3Rva2VuLG9wcF9uYW1lPXZfaG9zdC5uYW1lLAogICAgICAgICBvcHBfcmF0aW5nPXZfaG9zdC5yYXRpbmcsbWF0Y2hlZF9hdD1ub3coKSxzZWVuX2F0PW5vdygpCiAgIHdoZXJlIHNlc3Npb25faWQgPSB2X2d1ZXN0LnNlc3Npb25faWQ7CgogIGlmIHZfbWUuc2Vzc2lvbl9pZCA9IHZfaG9zdC5zZXNzaW9uX2lkIHRoZW4KICAgIHJldHVybiBqc29uYl9idWlsZF9vYmplY3QoJ3N0YXR1cycsJ21hdGNoZWQnLCdyb29tX2NvZGUnLHZfY29kZSwKICAgICAgJ2dhbWUnLHZfZ2FtZSwnaXNfaG9zdCcsdHJ1ZSwncm9vbV90b2tlbicsdl9ob3N0X3Rva2VuLAogICAgICAnb3BwX25hbWUnLHZfZ3Vlc3QubmFtZSwnb3BwX3JhdGluZycsdl9ndWVzdC5yYXRpbmcpOwogIGVsc2UKICAgIHJldHVybiBqc29uYl9idWlsZF9vYmplY3QoJ3N0YXR1cycsJ21hdGNoZWQnLCdyb29tX2NvZGUnLHZfY29kZSwKICAgICAgJ2dhbWUnLHZfZ2FtZSwnaXNfaG9zdCcsZmFsc2UsJ3Jvb21fdG9rZW4nLHZfZ3Vlc3RfdG9rZW4sCiAgICAgICdvcHBfbmFtZScsdl9ob3N0Lm5hbWUsJ29wcF9yYXRpbmcnLHZfaG9zdC5yYXRpbmcpOwogIGVuZCBpZjsKZW5kICQkOwpyZXZva2UgZXhlY3V0ZSBvbiBmdW5jdGlvbiBwdWJsaWMuY2hpc2VpNl9xdWV1ZV9jb3JlKHRleHQsdGV4dCxpbnQsYm9vbGVhbikKICBmcm9tIHB1YmxpYywgYW5vbiwgYXV0aGVudGljYXRlZDsKCmNyZWF0ZSBvciByZXBsYWNlIGZ1bmN0aW9uIHB1YmxpYy5jaGlzZWk2X3F1ZXVlX2pvaW4oCiAgcF9zZXNzaW9uIHRleHQsIHBfbmFtZSB0ZXh0LCBwX3JhdGluZyBpbnQpCnJldHVybnMganNvbmIgbGFuZ3VhZ2Ugc3FsIHNlY3VyaXR5IGRlZmluZXIgc2V0IHNlYXJjaF9wYXRoPXB1YmxpYyBhcyAkJAogIHNlbGVjdCBwdWJsaWMuY2hpc2VpNl9xdWV1ZV9jb3JlKHBfc2Vzc2lvbixwX25hbWUscF9yYXRpbmcsdHJ1ZSkKJCQ7CgpjcmVhdGUgb3IgcmVwbGFjZSBmdW5jdGlvbiBwdWJsaWMuY2hpc2VpNl9xdWV1ZV9wb2xsKHBfc2Vzc2lvbiB0ZXh0KQpyZXR1cm5zIGpzb25iIGxhbmd1YWdlIHNxbCBzZWN1cml0eSBkZWZpbmVyIHNldCBzZWFyY2hfcGF0aD1wdWJsaWMgYXMgJCQKICBzZWxlY3QgcHVibGljLmNoaXNlaTZfcXVldWVfY29yZShwX3Nlc3Npb24sbnVsbCxudWxsLGZhbHNlKQokJDsKCmNyZWF0ZSBvciByZXBsYWNlIGZ1bmN0aW9uIHB1YmxpYy5jaGlzZWk2X3F1ZXVlX2NhbmNlbChwX3Nlc3Npb24gdGV4dCkKcmV0dXJucyBqc29uYiBsYW5ndWFnZSBwbHBnc3FsIHNlY3VyaXR5IGRlZmluZXIgc2V0IHNlYXJjaF9wYXRoPXB1YmxpYyBhcyAkJApkZWNsYXJlCiAgdl9tZSBwdWJsaWMuY2hpc2VpNl9xdWV1ZTsKYmVnaW4KICBwZXJmb3JtIHBnX2Fkdmlzb3J5X3hhY3RfbG9jayg3MjcyNzIpOwogIHNlbGVjdCAqIGludG8gdl9tZSBmcm9tIHB1YmxpYy5jaGlzZWk2X3F1ZXVlCiAgIHdoZXJlIHNlc3Npb25faWQgPSBwX3Nlc3Npb24gZm9yIHVwZGF0ZTsKICBpZiBub3QgZm91bmQgdGhlbgogICAgcmV0dXJuIGpzb25iX2J1aWxkX29iamVjdCgnc3RhdHVzJywnZ29uZScpOwogIGVuZCBpZjsKICBpZiB2X21lLnN0YXR1cyA9ICdtYXRjaGVkJyB0aGVuCiAgICAtLSDlj5bmtojjgajjg57jg4Pjg4HjgYzph43jgarjgaPjgZ/loLTlkIjjga/jg57jg4Pjg4HjgpLlhKrlhYjjgZnjgosKICAgIHJldHVybiBqc29uYl9idWlsZF9vYmplY3QoJ3N0YXR1cycsJ21hdGNoZWQnLCdyb29tX2NvZGUnLHZfbWUucm9vbV9jb2RlLAogICAgICAnZ2FtZScsdl9tZS5nYW1lLCdpc19ob3N0Jyx2X21lLmlzX2hvc3QsJ3Jvb21fdG9rZW4nLHZfbWUucm9vbV90b2tlbiwKICAgICAgJ29wcF9uYW1lJyx2X21lLm9wcF9uYW1lLCdvcHBfcmF0aW5nJyx2X21lLm9wcF9yYXRpbmcpOwogIGVuZCBpZjsKICBkZWxldGUgZnJvbSBwdWJsaWMuY2hpc2VpNl9xdWV1ZSB3aGVyZSBzZXNzaW9uX2lkID0gcF9zZXNzaW9uOwogIHJldHVybiBqc29uYl9idWlsZF9vYmplY3QoJ3N0YXR1cycsJ2NhbmNlbGxlZCcpOwplbmQgJCQ7CgpncmFudCBleGVjdXRlIG9uIGZ1bmN0aW9uIHB1YmxpYy5jaGlzZWk2X3Jhbmtfc3VibWl0KHRleHQsdGV4dCxpbnQsaW50LGludCkgdG8gYW5vbjsKZ3JhbnQgZXhlY3V0ZSBvbiBmdW5jdGlvbiBwdWJsaWMuY2hpc2VpNl9yYW5rX2xpc3QoKSB0byBhbm9uOwpncmFudCBleGVjdXRlIG9uIGZ1bmN0aW9uIHB1YmxpYy5jaGlzZWk2X3JhbmtfYm9hcmQodGV4dCkgdG8gYW5vbjsKZ3JhbnQgZXhlY3V0ZSBvbiBmdW5jdGlvbiBwdWJsaWMuY2hpc2VpNl9xdWV1ZV9qb2luKHRleHQsdGV4dCxpbnQpIHRvIGFub247CmdyYW50IGV4ZWN1dGUgb24gZnVuY3Rpb24gcHVibGljLmNoaXNlaTZfcXVldWVfcG9sbCh0ZXh0KSB0byBhbm9uOwpncmFudCBleGVjdXRlIG9uIGZ1bmN0aW9uIHB1YmxpYy5jaGlzZWk2X3F1ZXVlX2NhbmNlbCh0ZXh0KSB0byBhbm9uOwo=</span> にもあります）。それまではCPU練習とルームコードのオンライン対戦で遊べます。</p>
+    <div class="online-actions"><button class="ghostbtn" onclick="copyMatchSql()">ランクマッチ用SQLをコピー</button></div>
+  </div>`;
+  box.classList.remove("hidden");
+}
+function hideRankSetup(){const box=$("rankSetupBox");if(box)box.classList.add("hidden")}
+async function startRankMatch(){
+  if(rankQueue.active)return;
+  if(typeof online!=="undefined"&&online.active){
+    toast("オンラインの部屋に入っています。部屋を出てから探してね");return;
+  }
+  sfx("tap");hideRankSetup();
+  const r=ensureRank();
+  if(rankPlayed())submitLeaderboard();
+  rankQueue.active=true;rankQueue.session=newQueueSession();
+  rankQueue.startedAt=Date.now();rankQueue.timeoutShown=false;rankQueue.busy=false;rankQueue.waitingCount=null;
+  $("queueTimeout").classList.add("hidden");
+  renderQueueBox();
+  $("rankPanel").scrollIntoView({behavior:"smooth",block:"center"});
+  const res=await sbRpc("chisei6_queue_join",
+    {p_session:rankQueue.session,p_name:myName(),p_rating:r.rating});
+  if(!rankQueue.active)return;
+  if(tableMissing(res)){endQueueUI();showRankSetup();
+    toast("対人ランクマッチの準備（SQL）がまだです");return}
+  if(!res.ok||!res.data||res.data.error){
+    endQueueUI();
+    toast(res.network?"接続できませんでした。通信環境を確認してね":"マッチングを開始できませんでした。もう一度試してね");
+    return;
+  }
+  if(res.data.status==="matched"){enterMatched(res.data);return}
+  renderQueueBox(res.data.waiting_count);
+  toast("待機列に入りました。相手が見つかると自動で始まります");
+  rankQueue.pollTimer=setInterval(pollRankQueue,2000);
+  rankQueue.tickTimer=setInterval(()=>renderQueueBox(),1000);
+}
+async function pollRankQueue(){
+  if(!rankQueue.active||rankQueue.busy)return;
+  rankQueue.busy=true;
+  const res=await sbRpc("chisei6_queue_poll",{p_session:rankQueue.session});
+  rankQueue.busy=false;
+  if(!rankQueue.active)return;
+  if(!res.ok||!res.data)return; /* 一時的な通信エラーは次のポーリングで回復 */
+  if(res.data.status==="matched"){enterMatched(res.data);return}
+  if(res.data.status==="gone"){
+    /* 待機が期限切れになったら入り直す */
+    const r=ensureRank();
+    const re=await sbRpc("chisei6_queue_join",
+      {p_session:rankQueue.session,p_name:myName(),p_rating:r.rating});
+    if(rankQueue.active&&re.ok&&re.data){
+      if(re.data.status==="matched"){enterMatched(re.data);return}
+      renderQueueBox(re.data.waiting_count);
+    }
+    return;
+  }
+  renderQueueBox(res.data.waiting_count);
+}
+async function cancelRankQueue(){
+  if(!rankQueue.active)return;
+  const session=rankQueue.session;
+  stopQueueTimers();
+  const res=await sbRpc("chisei6_queue_cancel",{p_session:session});
+  if(res.ok&&res.data&&res.data.status==="matched"){
+    /* 取消とマッチが重なったらマッチを優先 */
+    enterMatched(res.data);return;
+  }
+  endQueueUI();sfx("tap");toast("マッチングをキャンセルしました");
+}
+function cancelRankQueueSilent(){
+  if(!rankQueue.active)return;
+  const session=rankQueue.session;
+  endQueueUI();
+  sbRpc("chisei6_queue_cancel",{p_session:session}).then(res=>{
+    if(res.ok&&res.data&&res.data.status==="matched"&&
+       !(typeof online!=="undefined"&&online.active))enterMatched(res.data);
+  }).catch(()=>{});
+}
+async function retryRankQueue(){
+  await cancelRankQueue();
+  if(!rankQueue.active&&!(typeof online!=="undefined"&&online.active))startRankMatch();
+}
+async function queueToPractice(){
+  await cancelRankQueue();
+  if(!rankQueue.active&&!(typeof online!=="undefined"&&online.active))startRankPractice();
+}
+function enterMatched(data){
+  /* サーバー側の旧設定が別のゲームを返しても、対戦は数字ブラフに固定する */
+  const gameId="number";
+  const oppName=String(data.opp_name||"相手").slice(0,16);
+  const oppRating=validRating(data.opp_rating);
+  endQueueUI();hideRankSetup();
+  setMode("online");
+  rankMatch=true;
+  online.me=data.is_host?0:1;
+  online.code=String(data.room_code||"");
+  online.token=data.room_token||null;
+  online.active=true;online.version=1;
+  online.names=online.me===0?[myName(),oppName]:[oppName,myName()];
+  online.ratings=online.me===0?[myRating(),oppRating]:[oppRating,myRating()];
+  online.sharedGame=null;online.seq=0;online.result=null;
+  online.handledResultSeq=null;online.leftBy=null;
+  online.rankRoom=true;online.stamps=[];online.seenStamps={};online.pendingStamp=null;
+  online.seenAt=[Date.now(),Date.now()];
+  online.lastHash=JSON.stringify(onlineSnapshot());
+  startOnlineLoops();updateOnlineUI();renderHome();updateStampUI();
+  const g=gameById[gameId];
+  cutin("マッチ成立！",oppLabel()+" ・ "+g.title,1500);
+  sfx("alarm");confetti();
+  toast("相手が見つかりました："+oppLabel()+" と「"+g.title+"」で勝負");
+  if(online.me===0){
+    /* ホストが対戦を開始して相手の画面にも同期する */
+    later(()=>{if(online.active&&online.rankRoom&&!online.sharedGame)openGame(gameId,true)},900);
+  }else{
+    enterMatchedWait(gameId);
+  }
+}
+function enterMatchedWait(gameId){
+  const g=gameById[gameId];
+  currentGame=gameId;resultRecorded=false;
+  $("home").classList.add("hidden");
+  const gv=$("gameView");gv.classList.remove("hidden");gv.dataset.theme=gameId;
+  $("resultOverlay").classList.remove("show");
+  $("gameNo").textContent=g.no+" ／ "+g.place+" ／ "+onlineGameLabel();
+  $("gameTitle").textContent=g.title;
+  $("gameRule").innerHTML=g.rule;
+  window.scrollTo(0,0);startAmbient(gameId);
+  $("gameBody").innerHTML=`<div class="panel">${waitHTML(
+    oppLabel()+" が対戦を準備しています",
+    "「"+g.title+"」で勝負します。始まるまでスタンプで挨拶してみよう。")}</div>`;
+  updateOnlineUI();updateStampUI();
+}
+function startRankPractice(){
+  if(rankQueue.active){queueToPractice();return}
+  if(typeof online!=="undefined"&&online.active)leaveRoom(true);
+  const r=ensureRank();
+  setMode("cpu");
+  diff=rankDiffFor(r.rating);store.diff=diff;saveStore();
+  rankMatch=false; /* CPU練習ではレート・戦績・ランキングを変えない */
+  const g=gameById.number;
+  toast("CPU練習開始！CPU（"+DIFF_LABEL[diff]+"）と「"+g.title+"」で勝負（レートは変わりません）");
+  cutin("CPU練習","レートは変わりません",1000);
+  sfx("alarm");
+  openGame(g.id);
+}
+function applyRank(winner){
+  /* レート・戦績・ランキング送信が動くのは対人ランクマッチだけ。
+     ルームコードのオンライン対戦（rankRoomでない）・CPU対戦・CPU練習・
+     1台2人対戦では一切変えない。 */
+  const ranked=mode==="online"&&typeof online!=="undefined"&&online.active&&
+    online.rankRoom&&rankMatch;
+  if(!ranked)return null;
+  const r=ensureRank(),me=online.me;
+  const before=r.rating,beforeRank=rankOf(before).cur.name;
+  let delta;
+  if(winner===-1)delta=2;
+  else if(winner===me)delta=28+Math.min(12,r.streak*3);
+  else delta=-20;
+  r.rating=Math.max(600,r.rating+delta);
+  delta=r.rating-before;
+  if(winner===-1){r.draws++;r.streak=0}
+  else if(winner===me){r.wins++;r.streak++;r.best=Math.max(r.best,r.streak)}
+  else{r.losses++;r.streak=0}
+  r.peak=Math.max(r.peak,r.rating);
+  saveStore();
+  const afterRank=rankOf(r.rating).cur.name;
+  const promoted=afterRank!==beforeRank&&delta>0;
+  submitLeaderboard();
+  return{delta,rating:r.rating,rank:afterRank,promoted,online:true};
+}
+const MATCH_SQL="-- ブラフ番長 ランクマッチ（対人マッチング）＋全体ランキング用セットアップ\n-- Supabase ダッシュボード > SQL Editor に貼って1回実行してください。\n-- 前提: オンライン対戦用セットアップ（assets/supabase_setup.sql）が実行済みであること。\n-- 未実行でも、1台2人対戦・CPU対戦・ルームコードのオンライン対戦はそのまま遊べます。\n-- 何度実行しても安全です（create if not exists / create or replace のみ）。\n--\n-- 仕組み:\n--  1) 「ランクマッチ」で待機列（chisei6_queue）に入ります。\n--  2) 待っている相手がいれば、レートが一番近い人と即マッチします\n--     （人が少ない前提で、レート差が大きくても待たせません）。\n--  3) マッチしたらサーバー側でオンライン対戦の部屋（chisei6_rooms）を自動作成し、\n--     数字ブラフで対戦します。長く待っていた方がホストです。\n--  4) テーブルは anon から直接読めません。アクセスは下の関数（RPC）経由のみで、\n--     キュー参加時に端末側で作るランダムなセッションIDが無いと\n--     自分のマッチ結果（部屋のトークン）は受け取れません。\n\n-- 部屋テーブル（supabase_setup.sql 実行済みなら何も起きません）\ncreate table if not exists public.chisei6_rooms (\n  code        text primary key,\n  state       jsonb not null default '{}'::jsonb,\n  version     bigint not null default 1,\n  host_name   text,\n  guest_name  text,\n  host_token  uuid,\n  guest_token uuid,\n  host_seen   timestamptz,\n  guest_seen  timestamptz,\n  created_at  timestamptz not null default now(),\n  updated_at  timestamptz not null default now()\n);\nalter table public.chisei6_rooms enable row level security;\nrevoke all on public.chisei6_rooms from anon, authenticated;\n\n-- 全体ランキング\ncreate table if not exists public.chisei6_rankings (\n  device_id text primary key,\n  name text not null,\n  rating int not null default 1000,\n  wins int not null default 0,\n  losses int not null default 0,\n  updated_at timestamptz not null default now()\n);\nalter table public.chisei6_rankings enable row level security;\nrevoke all on public.chisei6_rankings from anon, authenticated;\n\ncreate or replace function public.chisei6_rank_submit(p_device text,p_name text,p_rating int,p_wins int,p_losses int)\nreturns jsonb language plpgsql security definer set search_path=public as $$\nbegin\n  insert into public.chisei6_rankings(device_id,name,rating,wins,losses,updated_at)\n  values(p_device,left(p_name,16),greatest(0,least(4000,p_rating)),greatest(0,p_wins),greatest(0,p_losses),now())\n  on conflict(device_id) do update set name=excluded.name,rating=excluded.rating,\n    wins=excluded.wins,losses=excluded.losses,updated_at=now();\n  return jsonb_build_object('ok',true);\nend $$;\n\ncreate or replace function public.chisei6_rank_list()\nreturns jsonb language sql security definer set search_path=public as $$\n  select coalesce(jsonb_agg(x),'[]'::jsonb) from (\n    select name,rating,wins,losses from public.chisei6_rankings\n    order by rating desc,updated_at asc limit 20) x\n$$;\n\n-- 上位20人＋自分の順位（20位圏外でも自分の順位が分かります）\ncreate or replace function public.chisei6_rank_board(p_device text)\nreturns jsonb language sql security definer set search_path=public as $$\n  with ranked as (\n    select device_id,name,rating,wins,losses,\n      row_number() over (order by rating desc,updated_at asc) as rnk,\n      count(*) over () as total\n    from public.chisei6_rankings\n  )\n  select jsonb_build_object(\n    'total', coalesce((select max(total) from ranked),0),\n    'top', coalesce((\n      select jsonb_agg(jsonb_build_object(\n        'rank',rnk,'name',name,'rating',rating,'wins',wins,'losses',losses,\n        'is_me',coalesce(device_id=p_device,false)) order by rnk)\n      from ranked where rnk<=20),'[]'::jsonb),\n    'me', (\n      select jsonb_build_object(\n        'rank',rnk,'name',name,'rating',rating,'wins',wins,'losses',losses)\n      from ranked where device_id=p_device)\n  )\n$$;\n\n-- マッチング待機列\ncreate table if not exists public.chisei6_queue (\n  session_id text primary key,\n  name       text not null,\n  rating     int not null default 1000,\n  status     text not null default 'waiting',\n  room_code  text,\n  game       text,\n  is_host    boolean,\n  room_token uuid,\n  opp_name   text,\n  opp_rating int,\n  created_at timestamptz not null default now(),\n  seen_at    timestamptz not null default now(),\n  matched_at timestamptz\n);\nalter table public.chisei6_queue enable row level security;\nrevoke all on public.chisei6_queue from anon, authenticated;\n\n-- 待機列の中心処理（直接は呼べません。下の join / poll 経由のみ）\ncreate or replace function public.chisei6_queue_core(\n  p_session text, p_name text, p_rating int, p_join boolean)\nreturns jsonb language plpgsql security definer set search_path=public as $$\ndeclare\n  v_me public.chisei6_queue;\n  v_opp public.chisei6_queue;\n  v_host public.chisei6_queue;\n  v_guest public.chisei6_queue;\n  v_code text;\n  v_game text;\n  v_host_token uuid;\n  v_guest_token uuid;\n  v_try int;\n  v_chars text := 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';\nbegin\n  if p_session is null or length(p_session) < 8 then\n    return jsonb_build_object('error','bad_session');\n  end if;\n  -- マッチ判定を直列化して、同じ相手と二重にマッチしないようにする\n  perform pg_advisory_xact_lock(727272);\n  -- 離脱した待機者と古いマッチ結果を掃除する\n  delete from public.chisei6_queue\n   where status='waiting' and seen_at < now() - interval '25 seconds'\n     and session_id <> p_session;\n  delete from public.chisei6_queue\n   where status='matched' and matched_at < now() - interval '15 minutes';\n\n  select * into v_me from public.chisei6_queue\n   where session_id = p_session for update;\n  if found and v_me.status = 'matched' then\n    return jsonb_build_object('status','matched','room_code',v_me.room_code,\n      'game',v_me.game,'is_host',v_me.is_host,'room_token',v_me.room_token,\n      'opp_name',v_me.opp_name,'opp_rating',v_me.opp_rating);\n  end if;\n  if not found then\n    if not p_join then\n      return jsonb_build_object('status','gone');\n    end if;\n    insert into public.chisei6_queue(session_id,name,rating)\n    values(p_session,\n      left(coalesce(nullif(p_name,''),'プレイヤー1'),16),\n      greatest(0,least(4000,coalesce(p_rating,1000))))\n    returning * into v_me;\n  else\n    update public.chisei6_queue\n       set seen_at = now(),\n           name = case when p_join\n                    then left(coalesce(nullif(p_name,''),name),16) else name end,\n           rating = case when p_join\n                    then greatest(0,least(4000,coalesce(p_rating,rating)))\n                    else rating end\n     where session_id = p_session\n     returning * into v_me;\n  end if;\n\n  -- 待っている人の中からレートが一番近い相手を選ぶ（同点は長く待った人優先）\n  select * into v_opp from public.chisei6_queue\n   where status='waiting' and session_id <> p_session\n     and seen_at > now() - interval '25 seconds'\n   order by abs(rating - v_me.rating) asc, created_at asc\n   limit 1 for update;\n  if not found then\n    return jsonb_build_object('status','waiting','waiting_count',\n      (select count(*) from public.chisei6_queue\n        where status='waiting' and seen_at > now() - interval '25 seconds'));\n  end if;\n\n  -- 長く待っていた方がホスト\n  if v_opp.created_at <= v_me.created_at then\n    v_host := v_opp; v_guest := v_me;\n  else\n    v_host := v_me; v_guest := v_opp;\n  end if;\n  v_game := 'number';\n  v_host_token := gen_random_uuid();\n  v_guest_token := gen_random_uuid();\n  for v_try in 1..20 loop\n    v_code := '';\n    for i in 1..6 loop\n      v_code := v_code || substr(v_chars, 1 + floor(random()*length(v_chars))::int, 1);\n    end loop;\n    begin\n      insert into public.chisei6_rooms\n        (code,state,version,host_name,guest_name,host_token,guest_token,\n         host_seen,guest_seen)\n      values(v_code,\n        jsonb_build_object('game',null,'seq',0,\n          'names',jsonb_build_array(v_host.name,v_guest.name),\n          'state',null,'result',null,'leftBy',null,\n          'stamps','[]'::jsonb,\n          'ratings',jsonb_build_array(v_host.rating,v_guest.rating),\n          'rankRoom',true),\n        1,v_host.name,v_guest.name,v_host_token,v_guest_token,now(),now());\n      exit;\n    exception when unique_violation then\n      v_code := null;\n    end;\n  end loop;\n  if v_code is null then\n    return jsonb_build_object('status','waiting','waiting_count',2);\n  end if;\n\n  update public.chisei6_queue\n     set status='matched',room_code=v_code,game=v_game,is_host=true,\n         room_token=v_host_token,opp_name=v_guest.name,\n         opp_rating=v_guest.rating,matched_at=now(),seen_at=now()\n   where session_id = v_host.session_id;\n  update public.chisei6_queue\n     set status='matched',room_code=v_code,game=v_game,is_host=false,\n         room_token=v_guest_token,opp_name=v_host.name,\n         opp_rating=v_host.rating,matched_at=now(),seen_at=now()\n   where session_id = v_guest.session_id;\n\n  if v_me.session_id = v_host.session_id then\n    return jsonb_build_object('status','matched','room_code',v_code,\n      'game',v_game,'is_host',true,'room_token',v_host_token,\n      'opp_name',v_guest.name,'opp_rating',v_guest.rating);\n  else\n    return jsonb_build_object('status','matched','room_code',v_code,\n      'game',v_game,'is_host',false,'room_token',v_guest_token,\n      'opp_name',v_host.name,'opp_rating',v_host.rating);\n  end if;\nend $$;\nrevoke execute on function public.chisei6_queue_core(text,text,int,boolean)\n  from public, anon, authenticated;\n\ncreate or replace function public.chisei6_queue_join(\n  p_session text, p_name text, p_rating int)\nreturns jsonb language sql security definer set search_path=public as $$\n  select public.chisei6_queue_core(p_session,p_name,p_rating,true)\n$$;\n\ncreate or replace function public.chisei6_queue_poll(p_session text)\nreturns jsonb language sql security definer set search_path=public as $$\n  select public.chisei6_queue_core(p_session,null,null,false)\n$$;\n\ncreate or replace function public.chisei6_queue_cancel(p_session text)\nreturns jsonb language plpgsql security definer set search_path=public as $$\ndeclare\n  v_me public.chisei6_queue;\nbegin\n  perform pg_advisory_xact_lock(727272);\n  select * into v_me from public.chisei6_queue\n   where session_id = p_session for update;\n  if not found then\n    return jsonb_build_object('status','gone');\n  end if;\n  if v_me.status = 'matched' then\n    -- 取消とマッチが重なった場合はマッチを優先する\n    return jsonb_build_object('status','matched','room_code',v_me.room_code,\n      'game',v_me.game,'is_host',v_me.is_host,'room_token',v_me.room_token,\n      'opp_name',v_me.opp_name,'opp_rating',v_me.opp_rating);\n  end if;\n  delete from public.chisei6_queue where session_id = p_session;\n  return jsonb_build_object('status','cancelled');\nend $$;\n\ngrant execute on function public.chisei6_rank_submit(text,text,int,int,int) to anon;\ngrant execute on function public.chisei6_rank_list() to anon;\ngrant execute on function public.chisei6_rank_board(text) to anon;\ngrant execute on function public.chisei6_queue_join(text,text,int) to anon;\ngrant execute on function public.chisei6_queue_poll(text) to anon;\ngrant execute on function public.chisei6_queue_cancel(text) to anon;\n";
+async function submitLeaderboard(){
+  try{
+    const r=ensureRank();
+    await sbRpc("chisei6_rank_submit",{p_device:store.deviceId,p_name:myName(),
+      p_rating:r.rating,p_wins:r.wins,p_losses:r.losses});
+  }catch(e){}
+}
+function lbRowHTML(x,i){
+  const rating=validRating(x.rating);
+  const tier=rating!=null?rankOf(rating):null;
+  const rankNo=x.rank!=null?x.rank:(i+1);
+  return `<li class="${x.is_me?"is-me ":""}${rankNo<=3?"top"+rankNo:""}">
+    <span class="lb-rank">${esc(String(rankNo))}</span>
+    <span class="lb-name">${esc(String(x.name||"名無し"))}</span>
+    ${x.is_me?'<span class="lb-you">あなた</span>':""}
+    ${tier?`<span class="lb-tier" style="background:${tier.cur.color}">${esc(tier.cur.name)}</span>`:""}
+    <span class="lb-rate">${rating!=null?rating:"—"}</span>
+    <span class="lb-rec">${esc(String(x.wins||0))}勝${esc(String(x.losses||0))}敗</span></li>`;
+}
+function lbMeHTML(me,total){
+  const r=ensureRank(),tier=rankOf(r.rating).cur.name;
+  if(me){
+    return `<div class="lb-me">あなたは <span class="lb-me-rank">${esc(String(me.rank))}位</span>`+
+      `${total?"／全"+esc(String(total))+"人":""} ・ ${esc(myName())} ・ レート${r.rating}（${esc(tier)}） ・ ${r.wins}勝${r.losses}敗</div>`;
+  }
+  if(rankPlayed()){
+    return `<div class="lb-me">あなた：${esc(myName())} ・ レート${r.rating}（${esc(tier)}） ・ ${r.wins}勝${r.losses}敗`+
+      `<div class="small" style="color:#b9b2a2">ランキングへの反映待ちです。「更新」を押すと載ります。</div></div>`;
+  }
+  return `<div class="lb-me">あなた：${esc(myName())} ・ レート${r.rating}（${esc(tier)}）`+
+    `<div class="small" style="color:#b9b2a2">まだ未登録です。ランクマッチで1戦するとランキングに載ります。</div></div>`;
+}
+let lbLoading=false;
+async function loadLeaderboard(){
+  const box=$("leaderboardBox");if(!box||lbLoading)return;
+  lbLoading=true;
+  if(!box.innerHTML)box.innerHTML='<p class="lb-note center">全体ランキングを読み込み中…</p>';
+  try{
+    ensureRank();
+    let top=null,me=null,total=null,missing=false,failed=false;
+    const board=await sbRpc("chisei6_rank_board",{p_device:store.deviceId});
+    if(board.ok&&board.data&&Array.isArray(board.data.top)){
+      top=board.data.top;me=board.data.me||null;total=board.data.total||null;
+    }else if(tableMissing(board)){
+      /* 新SQL未実行でも旧ランキングがあれば表示する */
+      const list=await sbRpc("chisei6_rank_list",{});
+      if(list.ok&&Array.isArray(list.data)){
+        top=list.data.map((x,i)=>Object.assign({},x,{rank:i+1,is_me:false}));
+      }else missing=true;
+    }else failed=true;
+    const head=`<div class="lb-head"><b>全体ランキング</b>`+
+      `<span class="small" style="color:#b9b2a2">上位20人</span>`+
+      `<button class="ghostbtn" onclick="showLeaderboard()">更新</button></div>`;
+    if(missing){
+      box.innerHTML=head+lbMeHTML(null,null)+
+        `<p class="lb-note">全体ランキングはまだ準備中です（Supabaseにランクマッチ用SQLが未実行）。あなたのレートはこの端末に保存されています。</p>
+         <div class="queue-actions"><button class="ghostbtn" onclick="copyMatchSql()">ランクマッチ用SQLをコピー</button></div>`;
+      return;
+    }
+    if(failed||!top){
+      box.innerHTML=head+lbMeHTML(null,null)+
+        `<p class="lb-note">ランキングを読み込めませんでした。通信環境を確認して「更新」を押してね。</p>`;
+      return;
+    }
+    box.innerHTML=head+lbMeHTML(me,total)+
+      (top.length?'<ol class="leaderboard">'+top.map(lbRowHTML).join("")+"</ol>"
+        :'<p class="lb-note center">まだ登録がありません。最初の1戦で1位になれます。</p>');
+  }finally{lbLoading=false}
+}
+async function showLeaderboard(){
+  sfx("tap");
+  if(rankPlayed())await submitLeaderboard();
+  await loadLeaderboard();
+  const box=$("leaderboardBox");
+  if(box)box.scrollIntoView({behavior:"smooth",block:"center"});
+}
+function copyMatchSql(){copyText(MATCH_SQL,"ランクマッチ用SQLをコピーしました")}
+function copyRankSql(){copyMatchSql()}
+/* ニックネーム変更をランキングへ反映 */
+let lbNameTimer=null;
+$("name1").addEventListener("input",()=>{
+  renderRank();
+  if(lbNameTimer)clearTimeout(lbNameTimer);
+  lbNameTimer=setTimeout(async()=>{
+    if(rankPlayed())await submitLeaderboard();
+    loadLeaderboard();
+  },900);
+});
+
+const INIT={number:initNumber};
+renderHome();
+loadLeaderboard();
+</script>
+<script>
+"use strict";
+</script>
+</body>
+</html>
